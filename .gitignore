@@ -1,0 +1,22 @@
+# Track project sources and curated docs only.
+*
+!*/
+!*.py
+!*.sh
+!*.c
+!*.cpp
+!*.java
+!AndroidManifest.xml
+!android.hardware.*.xml
+!boom/area.xml
+!.gitignore
+!/README.md
+!/repair/ir/README.md
+/repair/apply.sh
+/work/
+/audit/
+/tools/
+/aosp6/
+**/build/
+**/classes/
+**/smali*/
