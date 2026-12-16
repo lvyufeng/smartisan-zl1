@@ -22,3 +22,11 @@ chunk = data[pos:pos+0x8c]
 (base/'charge.bin').write_bytes(chunk)
 print(pos, len(chunk), len(data)-pos-len(chunk), hashlib.sha256(data).hexdigest())
 print(chunk.hex())
+
+# adjustStepAnimation: only when real level is 100 and image isn't full,
+# use the stock updateBatteryBaseImage(100) + quitBatteryStepAnimation path.
+site = 0x4666a4
+assert struct.unpack_from('<I', data, 4096+site)[0] == 0x14000014
+struct.pack_into('<I', data, 4096+site, 0x14000000 | ((0x466710-site)//4))
+(base/'finish.odex').write_bytes(data)
+print('finish',4096+site,len(data)-4096-site-4,hashlib.sha256(data).hexdigest())
