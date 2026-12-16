@@ -110,3 +110,12 @@ Smartisan 6.1.3 的 AutoBrightnessController.dump 会在没有光感样本时调
 - `python3 repair/usb/chooser.py` 依赖 M1 原版 ARM64 SettingsSmartisan.odex 及 repair/display/lux_dump.py 的输出。生成的 settings.odex 对应 /system/priv-app/SettingsSmartisan/oat/arm64/SettingsSmartisan.odex，services.odex 对应 /system/framework/oat/arm64/services.odex。仅调整是否显示原生“仅充电”行及通知目标，保留系统用户限制和 USB 权限检查。仅适用于指定原件哈希。
 - 先前临时面板测试中，主机收到 MTP 设备信息、打开会话、发现 1 个存储区并关闭会话，各操作返回 0x2001。未列举个人文件。切换到原生界面后已确认通知目标、选择窗口创建和仅充电模式下的 ADB 连接。锁屏时未点击文件传输。未测试关闭调试的情况。
 - 回退时须同时考虑持久 USB 默认值。旧启动镜像不识别 charge_only，须先在恢复环境恢复原机此前的 persist.sys.usb.config，保持原先的调试授权状态。还原两个文件各自的 .before-usb 备份和 zram512.img。不要用其他设备的属性、密钥或数据分区备份。
+
+## 待机与深度睡眠
+
+在构建机执行 `bash repair/power/build.sh`。生成的 Zl1Idle.apk 仅覆盖 Android 6 的 config_enableAutoPowerModes，沿用系统的定时器、白名单和 QTI 显著运动传感器。恢复环境安装至 /system/vendor/overlay/Zl1Idle.apk，属主 root:root，权限 0644，标签与同目录系统覆盖包一致。回退时仅移除此 APK 并重启。
+
+- 重启后 `dumpsys deviceidle enabled` 返回 1。强制进入 IDLE 后电源服务报告 mDeviceIdleMode=true，退出并唤醒后复查为 false，mForceIdle=false。Doze 可能延后后台网络和同步。
+- 单独测量内核挂起。主机上执行 `adb -s "$SERIAL" shell sh < qa/idle.sh > before.txt`，拔线熄屏静置后接回，同一启动周期再次运行并输出到 after.txt。执行 `python3 -B qa/idle_delta.py before.txt after.txt`。share 反映整个采样区间内经过时间与运行时间的差值占比，需与内核挂起秒数和次数交叉核对。测量期间不要轮询。
+- 接线熄屏时 Android 唤醒锁为零，内核 6a00000.ssusb 仍活跃。临时测试 snps,bus-suspend-enable 未改善挂起，正式版本沿用 usb60.img。主机端口停用与物理拔线的条件不同。
+- 正式镜像停用目标 USB 端口 65 秒，电池供电且熄屏 49.913 秒。日志显示自然进入 INACTIVE，恢复供电后返回 ACTIVE。内核成功和失败计数均为 0。尚未测得拔线长时间待机功耗。

@@ -1,0 +1,26 @@
+#!/bin/bash
+# Opt the Android 6 framework into its native, motion-aware idle policy.
+set -euo pipefail
+cd /srv/zl1
+echo 'a2d933f49c1ec611579af7803171c63683b2ee01c9bc295cb8be12f73a8f584c  work/m1/system/framework/framework-res.apk' | sha256sum -c -
+cd repair/power
+mkdir -p res/values
+cat >AndroidManifest.xml <<'XML'
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="org.zl1.idle" android:versionCode="1">
+    <uses-sdk android:minSdkVersion="23" android:targetSdkVersion="23"/>
+    <overlay android:targetPackage="android" android:priority="14"/>
+    <application android:hasCode="false"/>
+</manifest>
+XML
+cat >res/values/idle.xml <<'XML'
+<resources>
+    <bool name="config_enableAutoPowerModes">true</bool>
+</resources>
+XML
+P=/srv/qin2pro/twrp350/android/prebuilts
+export PATH="$P/jdk/jdk8/linux-x86/bin:$P/sdk/tools/linux/bin:$PATH"
+aapt package -f -M AndroidManifest.xml -S res -I "$P/sdk/23/android.jar" -F idle-unsigned.apk
+java -jar "$P/sdk/tools/linux/lib/apksigner.jar" sign --ks ../../offline/local.jks --ks-pass file:../../offline/local.pass --out Zl1Idle.apk idle-unsigned.apk
+java -jar "$P/sdk/tools/linux/lib/apksigner.jar" verify Zl1Idle.apk
+aapt dump --values resources Zl1Idle.apk |grep 'config_enableAutoPowerModes'
+sha256sum Zl1Idle.apk
