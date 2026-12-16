@@ -209,3 +209,19 @@ ZL1 共用设备树的 [LineageOS](https://github.com/LineageOS/android_device_l
 - 编译 repair/radio/build.sh 后，手动运行 assist.jar 中的 AssistCheck 可通过系统服务请求单次 XTRA 刷新。此操作联网，不读取定位结果。accepted=true 只表示接受命令。对比 LocSvc_ApiV02 的 setXtraData 和调制解调器返回值。脚本 finish.sh 中的 pair、xtra3、grc 是互斥对照项，先用对应的 undo- 参数恢复原 XTRA2 文件再切换。
 
 当前采用 finish.sh grc，使用 xtrapath4 至 xtrapath6 的 HTTPS xtra3grc.bin。保留 SUPL、紧急定位与权限设置。原来的 XTRA2 先后在第 60、34 块报 INVALID_PARAMETER，另一组 xtra3grcej.bin 在第 47 块报 GENERAL_FAILURE。当前配置三次主动请求均未再见同类拒绝。网络统计使用系统共享 UID，仅作辅助观察。尚无调制解调器正向回执，未测试室外首次定位时间。熄屏时 Java 探针曾超时，亮屏复测三个 HTTPS 地址均读到二进制数据。第 282 秒复查有 4 次被动监听回调错误，未隐藏这些记录。
+
+## 录像档位与媒体回归
+
+在 sheng-flash 的 /srv/zl1 执行 `python3 -B repair/media/build.py`，使用 M1 原始配置和 X720 026S 的 repair/eui.raw。前摄 high 与 timelapsehigh 使用乐视 1080p30、20 Mbps 参数，原版前摄 timelapsehigh 只有 720p、192 kbps。保留后摄 high 的 1080p30，明确选用 UHD 或 DCI 4K 时采用乐视 42 Mbps，H.264 码率上限同步调整。应用自行指定的参数可能覆盖这些配置。
+
+音频采用 026S 的 audio_policy.conf。raw 和 direct_pcm 增加 OUT_PROXY，压缩直通列表移除 Vorbis，保留原有软件解码器。输入定义与旧版一致。恢复环境下将生成的 zl1-media_profiles.xml 和 zl1-audio_policy.conf 放入 /tmp，在可写 /system 上执行 repair/media/install.sh apply。用 restore 恢复 /system/etc 中的 .media_profiles.xml.before-zl1-media 和 .audio_policy.conf.before-zl1-media。操作后卸载并检查文件系统。
+
+构建机执行 `bash qa/build_media.sh`。在手机上用 app_process 运行 qa/mediaqa.jar 中的 Profiles、AacCheck、SilentRoute，按下表顺序传递临时文件。限用于新建的测试文件。VideoMux 以 -4k.mp4 后缀选择 3840×2160，其余为 1920×1080。测试结束后删除测试 JAR 和自建的临时文件。
+
+| 入口 | 参数 | 实机结果 |
+| --- | --- | --- |
+| VideoMux | 新视频文件 | 两档 AVC 各 30 帧，时间戳递增 |
+| AvMux | 上步文件、新双轨文件 | 48 kHz 静音 AAC 47 个样本，音视频时长差 2666 微秒 |
+| PlayCheck | 一个或多个双轨文件 | 各解码 30 帧 AVC、47 块 AAC，未显示或播放 |
+
+SilentRoute 静音回放确认 speaker-stereo 和 ACDB 15。两次回放后主 FastMixer 的累计 writeErrors、underruns、overruns 分别为 0、0、1，第二次未增加。早期命令行探针缺少消息循环导致 MediaMuxer.release 异常，已在探针初始化。另一次 MediaPlayer 实验受临时目录访问限制和应用上下文缺失影响，测试进程退出。最终使用 MediaExtractor 与 MediaCodec 回读，未修改 SELinux。尚未验证相机实拍、实际麦克风、播放器界面、外接设备和长时间同步。
