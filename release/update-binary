@@ -1,0 +1,65 @@
+#!/sbin/sh
+# ZL1-DVT1 TWRP 3.7.0_9-0. No format, no recovery flash, no reboot.
+set -eu
+export PATH=/sbin:/system/bin
+mode=$1
+fd=$2
+zip=$3
+msg() { if [ "$mode" = verify ]; then echo "$*"; else printf 'ui_print %s\nui_print\n' "$*" >"/proc/self/fd/$fd"; fi; }
+fail() { msg "FAIL $*"; exit 1; }
+case "$mode" in 3|verify) ;; *) exit 2;; esac
+[ "$(getprop ro.twrp.version)" = 3.7.0_9-0 ] || fail recovery
+[ "$(getprop ro.product.device)" = le_zl1 ] || fail device
+grep -q 'android.letv.hardware_version=dvt1' /proc/cmdline || fail revision
+grep -q 'mdss_dsi_s6d6fa1_1080p_video' /proc/cmdline || fail panel
+[ "$(cat /sys/class/power_supply/battery/capacity)" -ge 40 ] || fail battery
+sys=/dev/block/bootdevice/by-name/system
+boot=/dev/block/bootdevice/by-name/boot
+[ "$(readlink -f "$sys")" = /dev/block/sde19 ] || fail system
+[ "$(readlink -f "$boot")" = /dev/block/sde18 ] || fail boot
+[ "$(blockdev --getsize64 "$sys")" = 4294967296 ] || fail system-size
+[ "$(blockdev --getsize64 "$boot")" = 67108864 ] || fail boot-size
+grep -q ' /data ext4 rw,' /proc/mounts || fail mount-data
+[ "$(df -k /data | tail -1 | awk '{print $4}')" -gt 4500000 ] || fail free-space
+[ -f "$zip" ] || fail archive
+umask 077
+d=/data/.zl1-stage-$$
+mkdir "$d" || fail stage
+cleanup() {
+    for f in boot.img system.img SHA256SUMS; do
+        if [ -f "$d/$f" ]; then rm "$d/$f"; fi
+    done
+    rmdir "$d"
+}
+trap cleanup EXIT
+msg "ZL1: staging and checking ROM"
+unzip -p "$zip" SHA256SUMS > "$d/SHA256SUMS" || fail manifest
+unzip -p "$zip" boot.img > "$d/boot.img" || fail boot-extract
+for i in 0 1 2 3; do
+    unzip -p "$zip" "system.img.$i" >> "$d/system.img" || fail "extract $i"
+done
+[ "$(stat -c %s "$d/system.img")" = 4294967296 ] || fail system-length
+[ "$(stat -c %s "$d/boot.img")" = 36597760 ] || fail boot-length
+check() {
+    hash=$(awk -v n="$1" '$2==n {print $1}' "$d/SHA256SUMS")
+    [ "${#hash}" = 64 ] || fail "hash $1"
+    echo "$hash  $2" | sha256sum -c - >/dev/null || fail "checksum $1"
+}
+check system.img "$d/system.img"
+check boot.img "$d/boot.img"
+e2fsck -fn "$d/system.img" >/dev/null 2>&1 || fail ext4
+msg "ZL1: checks passed"
+[ "$mode" != verify ] || exit 0
+if grep -q ' /system ' /proc/mounts; then umount /system || fail unmount; fi
+grep -Eq 'sde19 |by-name/system | /system ' /proc/mounts && fail busy
+msg "ZL1: writing System"
+dd if="$d/system.img" of="$sys" bs=1048576 || fail system-write
+sync
+check system.img "$sys"
+msg "ZL1: writing Boot"
+dd if="$d/boot.img" of="$boot" bs=4096 || fail boot-write
+sync
+expected=$(awk '$2=="boot.img"{print $1}' "$d/SHA256SUMS")
+actual=$(dd if="$boot" bs=4096 count=8935 2>/dev/null | sha256sum)
+[ "${actual%% *}" = "$expected" ] || fail boot-readback
+msg "ZL1: System and Boot verified"

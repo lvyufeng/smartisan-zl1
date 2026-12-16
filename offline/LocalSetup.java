@@ -21,9 +21,18 @@ public final class LocalSetup extends Activity {
             boolean user = Settings.Secure.putInt(getContentResolver(), "user_setup_complete", 1);
             Log.i("ZL1Setup", "Local provisioning device=" + device + " user=" + user);
             if (device && user) {
+                try {
+                    String key = "device_idle_constants";
+                    if (Settings.Global.getString(getContentResolver(), key) == null) {
+                        Settings.Global.putString(getContentResolver(), key,
+                            "inactive_to=900000,idle_after_inactive_to=600000");
+                    }
+                } catch (RuntimeException e) {
+                    Log.w("ZL1Setup", "Could not set idle defaults", e);
+                }
+                startActivity(home);
                 getPackageManager().setComponentEnabledSetting(getComponentName(),
                     PackageManager.COMPONENT_ENABLED_STATE_DISABLED, PackageManager.DONT_KILL_APP);
-                startActivity(home);
             }
         } finally { finish(); }
     }
