@@ -101,3 +101,12 @@ Smartisan 6.1.3 的 AutoBrightnessController.dump 会在没有光感样本时调
 - 手机 curl 在 Wi-Fi 下使用 IPv4 和 HTTPS 从三个地址均得到 200 响应，Java 复测有一次超时。开机未再看到缺少 XTRA 服务器的错误。没有读取坐标，未验证数据注入或室外首定位时间。FusedProxy、FLP Geofence 和 ActivityRecognitionProxy 绑定告警仍在。
 - 蓝牙报告 Qualcomm Rome。10 个 NVM 和 rampatch 固件与 026S 一致。构建机运行 `bash repair/radio/build.sh` 可编译网络和蓝牙探针。BtCheck 需系统授予蓝牙管理权限，只有显式指定 --cycle 且初始关闭时才尝试开关。锤子原厂 shell 不具备所需管理权限。
 - NFC 服务开启。锁屏和熄屏时普通读卡掩码为 0。开机有控制器待机唤醒重试，未更改 NFC 固件、安全元件或卡路由配置。需要解锁后用普通 NFC 标签验证。
+
+## 锤子原生 USB 选择框
+
+使用锤子“设置”自带的 UsbModeChooserActivity。连接电脑后解锁，在通知栏点击 USB 连接通知，选择仅充电或媒体设备（MTP）。仅充电关闭媒体存储接口。USB 调试开关单独控制，开启时仍需原有 ADB 授权。没有额外桌面应用。
+
+- 在构建机运行 `PYTHONPATH=. python3 repair/usb/image.py`，从已验证的 zram512.img 构建 usb60.img。仅迁移原工程模式的两种确切组合，保留它们各自的 ADB 开关状态。系统选择 MTP 时仍用原厂 2b0e:610d（调试已开启）。当前构建 SHA-256 为 6e9364fd556a1be29c69c05b8caa3b5640ee2a30515ef49197403783384efa35。
+- `python3 repair/usb/chooser.py` 依赖 M1 原版 ARM64 SettingsSmartisan.odex 及 repair/display/lux_dump.py 的输出。生成的 settings.odex 对应 /system/priv-app/SettingsSmartisan/oat/arm64/SettingsSmartisan.odex，services.odex 对应 /system/framework/oat/arm64/services.odex。仅调整是否显示原生“仅充电”行及通知目标，保留系统用户限制和 USB 权限检查。仅适用于指定原件哈希。
+- 先前临时面板测试中，主机收到 MTP 设备信息、打开会话、发现 1 个存储区并关闭会话，各操作返回 0x2001。未列举个人文件。切换到原生界面后已确认通知目标、选择窗口创建和仅充电模式下的 ADB 连接。锁屏时未点击文件传输。未测试关闭调试的情况。
+- 回退时须同时考虑持久 USB 默认值。旧启动镜像不识别 charge_only，须先在恢复环境恢复原机此前的 persist.sys.usb.config，保持原先的调试授权状态。还原两个文件各自的 .before-usb 备份和 zram512.img。不要用其他设备的属性、密钥或数据分区备份。
