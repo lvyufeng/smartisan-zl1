@@ -28,3 +28,12 @@
 脚本来自分阶段移植实验，部分依赖外部 Android 源码树、固件提取目录、历史中间产物和特定工具链路径。仓库未包含厂商固件、应用安装包、签名密钥、设备备份及实机原始日志。尚未验证仅从仓库全新构建的流程。
 
 调试启动镜像可能嵌入构建机的 ADB 公钥。请勿分发调试镜像。实机写入前应核对目标型号、分区布局和回退镜像。其他乐视机型及面板未经验证。
+
+## 显示硬件校色实验
+
+最新实验采用 MSM8996 的 PCC 硬件校色。此前的 SurfaceFlinger 颜色矩阵仍作为软件回退。适配仅针对本项目 64 位 Settings 和 X720 026S 内核，其他机型不能直接复用 ioctl 布局。
+
+- `repair/display/build.sh` 在构建机编译滑块适配库和校色程序，同时运行参数边界与结构布局测试。依赖原项目外部 Android 头文件、库和工具链。
+- `repair/display/image.py` 以经过哈希检查的 ir60stock.img 为基线生成 pcc60.img，添加独立的按需显示服务及文件标签。保留原有 SELinux 策略。运行时需要将 slider.so 部署到 /system/lib64/libcalibration_jni.so，将 zl1-pcc 部署到 /system/bin/zl1-pcc，后者使用 0755、root:shell 和 mm-pp-daemon_exec 标签。
+- 硬件路径处理 29000–32768 范围的红蓝增益，绿色保持 32768。开机读取 persist.sys.zl1.rgb，调整期间读取 sys.zl1.rgb，停止约 560 毫秒后仅保存变化的值并退出。sys.zl1.pcc 表示硬件初始化结果。若初始化失败，滑块仍可调用原软件路径。
+- 回退需配套恢复 ir60stock.img 与此前的 repair/ir/color.so，移除新增的 zl1-pcc。回退前应确认旧镜像和库均可用。
