@@ -6,7 +6,7 @@ echo 'a2d933f49c1ec611579af7803171c63683b2ee01c9bc295cb8be12f73a8f584c  work/m1/
 cd repair/power
 mkdir -p res/values
 cat >AndroidManifest.xml <<'XML'
-<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="org.zl1.idle" android:versionCode="1">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="org.zl1.idle" android:versionCode="2">
     <uses-sdk android:minSdkVersion="23" android:targetSdkVersion="23"/>
     <overlay android:targetPackage="android" android:priority="14"/>
     <application android:hasCode="false"/>
@@ -15,6 +15,12 @@ XML
 cat >res/values/idle.xml <<'XML'
 <resources>
     <bool name="config_enableAutoPowerModes">true</bool>
+    <integer-array name="config_autoBrightnessLcdBacklightValues">
+        <item>18</item><item>42</item><item>108</item><item>180</item><item>255</item>
+    </integer-array>
+    <string-array name="text_boom_trigger_area" translatable="false">
+        <item>0.052</item><item>0.060</item><item>0.066</item><item>0.078</item><item>0.094</item>
+    </string-array>
 </resources>
 XML
 P=/srv/qin2pro/twrp350/android/prebuilts

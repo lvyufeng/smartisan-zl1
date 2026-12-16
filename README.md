@@ -113,9 +113,28 @@ Smartisan 6.1.3 的 AutoBrightnessController.dump 会在没有光感样本时调
 
 ## 待机与深度睡眠
 
-在构建机执行 `bash repair/power/build.sh`。生成的 Zl1Idle.apk 仅覆盖 Android 6 的 config_enableAutoPowerModes，沿用系统的定时器、白名单和 QTI 显著运动传感器。恢复环境安装至 /system/vendor/overlay/Zl1Idle.apk，属主 root:root，权限 0644，标签与同目录系统覆盖包一致。回退时仅移除此 APK 并重启。
+在构建机执行 `bash repair/power/build.sh`。Zl1Idle.apk v2 合并 config_enableAutoPowerModes、原有亮度数组与大爆炸触控面积数组。三个独立覆盖包曾在重启时触发 32 位 Zygote 的 AssetManager::ZipSet::getIndex 崩溃。勿同时安装旧包。恢复环境下将三个旧包移到 /system/vendor/.zl1-old-overlays，将合并包安装至 /system/vendor/overlay/Zl1Idle.apk，属主 root:root，权限 0644，标签 system_file。仅在本项目这三项覆盖的设备上移除 /data/resource-cache/overlays.list 和这三项旧 idmap，重建索引后再次重启核验。实机首次启动 Doze 关闭，第二次启用。回退时移除合并包，只恢复旧 Zl1Brightness.apk 和 Zl1TouchArea.apk 并重建索引。
 
 - 重启后 `dumpsys deviceidle enabled` 返回 1。强制进入 IDLE 后电源服务报告 mDeviceIdleMode=true，退出并唤醒后复查为 false，mForceIdle=false。Doze 可能延后后台网络和同步。
 - 单独测量内核挂起。主机上执行 `adb -s "$SERIAL" shell sh < qa/idle.sh > before.txt`，拔线熄屏静置后接回，同一启动周期再次运行并输出到 after.txt。执行 `python3 -B qa/idle_delta.py before.txt after.txt`。share 反映整个采样区间内经过时间与运行时间的差值占比，需与内核挂起秒数和次数交叉核对。测量期间不要轮询。
 - 接线熄屏时 Android 唤醒锁为零，内核 6a00000.ssusb 仍活跃。临时测试 snps,bus-suspend-enable 未改善挂起，正式版本沿用 usb60.img。主机端口停用与物理拔线的条件不同。
 - 正式镜像停用目标 USB 端口 65 秒，电池供电且熄屏 49.913 秒。日志显示自然进入 INACTIVE，恢复供电后返回 ACTIVE。内核成功和失败计数均为 0。尚未测得拔线长时间待机功耗。
+
+## CPU 迁移阈值对照
+
+ZL1 共用设备树的 [LineageOS](https://github.com/LineageOS/android_device_leeco_msm8996-common/blob/7f924f3cba29e914690419cdea9ded8f76dda46f/rootdir/etc/init.qcom.power.rc)、[AICP](https://github.com/AICP/device_leeco_msm8996-common/blob/a9d5438639214d5e95d0c60de07e1f368dce14f5/rootdir/etc/init.qcom.power.rc) 和 [crDroid](https://github.com/crdroidandroid/android_device_leeco_msm8996-common/blob/a16b88346a91b31ec1551521af069d4ec12beeef/rootdir/root/init.qcom.power.rc) 都在开机完成时触发 enable-low-power，写入上迁 95、下迁 90。不同内核、Power HAL 可能改变实际行为。仅用作方向参考。
+
+[LineageOS 温控](https://github.com/LineageOS/android_device_leeco_msm8996-common/blob/7f924f3cba29e914690419cdea9ded8f76dda46f/configs/thermal-engine.conf) 使用片上传感器及 emmc_therm，不能直接与乐视 xo_therm_buf 对比。[crDroid 的 SS-CPU-SKIN](https://github.com/crdroidandroid/android_device_leeco_msm8996-common/blob/a16b88346a91b31ec1551521af069d4ec12beeef/configs/thermal-engine-8996.conf) 使用 xo_therm_buf，目标和解除值为 47000/46000。当前 026S 的 SS-SKIN-CPU 为 42000/40000，保留原值。
+
+实验仅对已应用 balanced 的脚本有效。在 TWRP 挂载可写的 /system 后，执行 `adb -s "$SERIAL" shell sh -s "$SERIAL" apply < repair/power/migrate.sh`，改为 restore 可恢复同机原件。卸载分区并重启后检查 /proc/sys/kernel/sched_upmigrate 和 sched_downmigrate。锁屏熄屏后运行 `adb -s "$SERIAL" shell sh < qa/wake.sh`，四次亮灭屏，输出两簇总计数及至少 1324800 kHz 的计数、SystemUI 累计帧统计、锤子锁屏累计帧统计和两个温度读数。计算前后差值。按键模拟包含启动 input 进程的开销，无法代表手指滑动或实际电量。
+
+合包后连续四次启动完成，后三次 Doze 启用。相同合包下每轮四次亮灭屏，以下为计数增量。高频列为大核频率驻留计数占比，两组测试前读到的频率上限均为 1824000 kHz。
+
+| 上迁/下迁 | 大核高频 | SystemUI 卡顿帧 | 锤子锁屏卡顿帧 | 机身参考温度 °C |
+| --- | --- | --- | --- | --- |
+| 60/45 第一轮 | 425/1329 | 4/31 | 277/433 | 39→39 |
+| 60/45 第二轮 | 451/1324 | 4/32 | 123/428 | 38→38 |
+| 50/45 第一轮 | 466/1325 | 5/28 | 274/435 | 38→38 |
+| 50/45 第二轮 | 621/1315 | 6/26 | 19/424 | 38→39 |
+
+合包前 50/45 的两轮大核高频占比约 30%，当时机身参考温度 32°C。不同启动的后台工作、测试间隔和温度有差异。合包后 60/45 的大核高频占比较低，锁屏卡顿帧合计占比较高。未证实省电或流畅度改善，已恢复 50/45 并核验原件哈希。
