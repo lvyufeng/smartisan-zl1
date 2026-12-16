@@ -43,3 +43,19 @@
 使用 repair/rediscover.py 的输出作为输入，运行 repair/mag_probe.py 生成 repair/probe.conf，对应 /system/etc/sensors/sensor_def_qcomdev.conf。文件 SHA-256 为 a28ec0b424740eaaae3ef0beb04cf0bf650d8ce0b36f9ceb41f398305c5523f2。配置有意让探测项 1900 的版本高于文件版本，仅在本机旧版高通服务上测试过。未直接改写 sns.reg。旧的延时试验没有解决问题。
 
 从 Fastboot 启动和随后普通重启均识别 AK09911。两次启动后的首轮 4 秒采样分别有 80/81 和 79/80 个非零有限磁场向量。各自复采均为 80/80，其中 77 次读数变化，时间戳递增，标准旋转矢量均有 100 个事件。未验证相对真实北向的误差。
+
+## ZL1 温控核验
+
+X720 026S 的 thermal-engine.conf 中 SS-SKIN、SS-GPU-SKIN、相机和背光策略都使用 xo_therm_buf。实机这个节点是 thermal_zone28，与锤子 thermalzone.xml 的 Skin 一致。它是机身温度的参考信号，不是外壳表面实测温度。电池节点为 thermal_zone29。EUI 的温控程序和配置与移植清单中的 SHA-256 相同。锤子框架记录的 sensor config file error: Sensors 来自对外层 XML 标签的检查，解析器仍会读取内部 Skin 标签。
+
+在授权的 ADB 主机上指定设备后运行只读采样，不修改温控参数。手机端脚本默认采集 6 次，间隔约 2 秒。Android 6 的旧 ADB shell 有时会合并标准输出和错误输出，导入 CSV 时应排除 skin= 开头的元数据行。
+
+```sh
+adb -s "$ANDROID_SERIAL" push qa/thermal.sh /data/local/tmp/zl1-thermal.sh
+adb -s "$ANDROID_SERIAL" shell sh /data/local/tmp/zl1-thermal.sh 6
+adb -s "$ANDROID_SERIAL" shell rm -f /data/local/tmp/zl1-thermal.sh
+```
+
+温度字段后缀 c、mc、dc 在此内核上分别表示摄氏度、千分之一摄氏度、十分之一摄氏度。末两列为大核频率驻留时间中 307.2 MHz 和至少 1824 MHz 的千分比，首行无前次样本。频率驻留不等于 CPU 利用率。采样本身会产生负载，尤其是密集读取 sysfs 时。此工具按节点名称查找传感器，不依赖固定编号。
+
+本次 USB 供电熄屏观察中，间隔 10.01 秒读取两次驻留计数，307.2 MHz 增加 988 个计数，1824 MHz 增加 4 个，2342.4 MHz 增加 0 个。机身参考温度 35°C，电池 34°C。没有调整频率或温控阈值。此结果不代表脱线待机续航或持续高负载表现。
