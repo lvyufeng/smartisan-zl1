@@ -194,3 +194,5 @@ ZL1 共用设备树的 [LineageOS](https://github.com/LineageOS/android_device_l
 高通服务实际绑定 FusedLocationProvider 与 v3.NetworkLocationProvider。框架另外查询 FusedProvider、GeofenceProvider、ActivityRecognitionProvider，包管理器没有列出三种服务。保留告警，未将不同接口强行重定向。室外定位及地理围栏仍须独立验收。
 
 将 qa/CodecCheck.java 置于构建机 /srv/zl1/qa/codec，执行 bash qa/build_codec.sh。把 codec.jar 发送到手机 /data/local/tmp/zl1-codec-check.jar 后运行 `adb -s "$ANDROID_SERIAL" shell 'CLASSPATH=/data/local/tmp/zl1-codec-check.jar app_process /system/bin CodecCheck'`，之后移除测试 JAR。测试仅用内存合成帧，不打开摄像头或录音。两路摄像头均报告 1080p 配置，高通 AVC 编码和解码各返回 30 帧。临时探针在本机尝试创建自身的缓存时出现权限告警，仍可运行。未验证画质、实际帧率和音画同步。
+
+充电连续采样可在主机先写入表头 `printf 'elapsed_s\tstate\tlevel\tcurrent_raw\terrors\n' > charge.tsv`，再按需执行 `adb -s "$ANDROID_SERIAL" shell sh -s --tsv < qa/charge.sh >> charge.tsv`。使用 `python3 -B qa/check_charge.py charge.tsv` 汇总。只合并同次启动的有序样本。errors 统计当前日志缓冲区中匹配的行数，日志轮换后需要重新开始。Full 与电量读数 100 分开统计。
