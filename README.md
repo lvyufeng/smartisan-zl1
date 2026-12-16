@@ -84,3 +84,12 @@ Smartisan 6.1.3 的 AutoBrightnessController.dump 会在没有光感样本时调
 旧系统即使 ro.config.zram 为 true，/proc/swaps 也可能为空。通过 `qa/memory.sh` 在设备上只读检查实际配置。比较同次启动前后 pswpin、pswpout 和错误计数。交换区大小以 KiB 为单位，sysfs 中的容量以字节为单位。交换头自身占用一页，不能把空载压缩比当作应用数据的压缩比。
 
 临时启动后依次打开计算器、时钟、设置两轮，三个进程均保留。可用内存约 2.1 GiB，未发生换页。该测试仅验证轻负载下的后台切换，无法证明内存紧张时的保活收益或 CPU 开销。
+
+## X720 音频适配
+
+在构建机从 EUI 026S 的系统分区提取 MTP 和 MTP/letv 校准表、匹配的 32/64 位 ACDB 加载库和解析库、乐视输出策略、DAP 组件。保留锤子原有通话和录音处理，仅在 vendor/etc/audio_effects.conf 合并原厂 ds 效果声明。未修改音量上限、功放增益或强制开启全局效果。
+
+- 在 /srv/zl1 下运行 `python3 repair/audio/prepare.py`。需要本地的 repair/eui.raw、work/m1/system 和 v4-fp.files。before.tgz 由原始 M1 文件生成，9 项校验值须与目标机一致。after.tgz 有 22 项，含 13 个新增文件。固件和生成的厂商文件只保留在构建机。
+- install.sh 只适用于本项目已核验的恢复环境和分区布局。执行前核验目标序列号、分区、备份、库依赖及传输哈希。脚本从恢复环境的 /tmp 读取 after.tgz、before.sha256 和 after.sha256，写入后比对 22 项。回退时先核实当前哈希，按 before.sha256 还原已有文件并保留原权限与标签，仅移除 after.sha256 中新增且哈希仍匹配的文件。
+- 运行 `bash repair/audio/build_probes.sh` 编译两个测试工具。Effects 查询效果列表，不启用音效。SilentRoute 仅提交约 3.2 秒的双声道零值 PCM，不使用麦克风。
+- 实机加载 7 份 MTP/letv 校准文件。效果从 19 项变为 20 项，新增 Dolby DAX2.2.1.7_r1。静音测试期间 HAL 启用 speaker-stereo 并下发 48 kHz、ACDB ID 15。ADB shell 无法直接读取混音器控制项，未放宽权限。物理双扬声器、实际音效、通话降噪和外接 Type-C 音频仍需验证。
