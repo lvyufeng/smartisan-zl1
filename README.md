@@ -225,3 +225,9 @@ ZL1 共用设备树的 [LineageOS](https://github.com/LineageOS/android_device_l
 | PlayCheck | 一个或多个双轨文件 | 各解码 30 帧 AVC、47 块 AAC，未显示或播放 |
 
 SilentRoute 静音回放确认 speaker-stereo 和 ACDB 15。两次回放后主 FastMixer 的累计 writeErrors、underruns、overruns 分别为 0、0、1，第二次未增加。早期命令行探针缺少消息循环导致 MediaMuxer.release 异常，已在探针初始化。另一次 MediaPlayer 实验受临时目录访问限制和应用上下文缺失影响，测试进程退出。最终使用 MediaExtractor 与 MediaCodec 回读，未修改 SELinux。尚未验证相机实拍、实际麦克风、播放器界面、外接设备和长时间同步。
+
+### Doze 进入等待时间
+
+在启用原生 Doze 的 ZL1 上执行 `adb -s "$ANDROID_SERIAL" shell sh -s apply < repair/power/doze.sh`。两段等待从各 30 分钟改为 15 和 10 分钟，之后系统仍须完成静止检测和定位判断。移动、充电、闹钟等都可能改变进程。更早进入空闲可能延迟部分后台通知和同步。未改变维护窗口、白名单或唤醒源。全局设置保存在 /data，恢复出厂后需重新应用。将 apply 改为 restore 可从本版值回退到未设置状态。遇到其他自定义值会退出。
+
+实机模拟断电、临时将两段等待各缩至 20 秒，观察到 INACTIVE → IDLE_PENDING → SENSING → LOCATING → IDLE，未强制进入。亮屏后恢复 ACTIVE。应用正式配置后复测首段倒计时为 14 分 58 秒，第二段配置读回 10 分钟。模拟已解除，USB 主机电源策略恢复。USB 连线时内核仍未挂起，不能据此推算实际续航。qa/idle.sh 增加电池驱动和 USB、无线收包、系统唤醒锁计数，缺失的电池电荷计数不作估算。

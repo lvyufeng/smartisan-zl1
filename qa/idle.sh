@@ -12,3 +12,17 @@ dumpsys battery | grep -E 'powered:|level:|temperature:'
 dumpsys batterystats | grep -E 'Time on battery screen off:|Total run time:'
 echo "USB mode: $(getprop sys.usb.state)"
 cat /sys/devices/soc/6a00000.ssusb/power/{runtime_status,runtime_suspended_time}
+for metric in status current_now charge_counter; do
+    node=/sys/class/power_supply/battery/$metric
+    if [ -r "$node" ] && read -r val 2>/dev/null < "$node"; then
+        echo "battery_$metric=$val"
+    fi
+done
+if [ -r /sys/kernel/debug/wakeup_sources ]; then
+    while read -r name count events wakeups expired active total rest; do
+        case "$name" in
+            6a00000.ssusb|qcom_rx_wakelock|PowerManagerService.WakeLocks)
+                echo "source=$name events=$events wakeups=$wakeups active_ms=$active total_ms=$total" ;;
+        esac
+    done < /sys/kernel/debug/wakeup_sources
+fi
