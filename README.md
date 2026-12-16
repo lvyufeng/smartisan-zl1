@@ -93,3 +93,11 @@ Smartisan 6.1.3 的 AutoBrightnessController.dump 会在没有光感样本时调
 - install.sh 只适用于本项目已核验的恢复环境和分区布局。执行前核验目标序列号、分区、备份、库依赖及传输哈希。脚本从恢复环境的 /tmp 读取 after.tgz、before.sha256 和 after.sha256，写入后比对 22 项。回退时先核实当前哈希，按 before.sha256 还原已有文件并保留原权限与标签，仅移除 after.sha256 中新增且哈希仍匹配的文件。
 - 运行 `bash repair/audio/build_probes.sh` 编译两个测试工具。Effects 查询效果列表，不启用音效。SilentRoute 仅提交约 3.2 秒的双声道零值 PCM，不使用麦克风。
 - 实机加载 7 份 MTP/letv 校准文件。效果从 19 项变为 20 项，新增 Dolby DAX2.2.1.7_r1。静音测试期间 HAL 启用 speaker-stereo 并下发 48 kHz、ACDB ID 15。ADB shell 无法直接读取混音器控制项，未放宽权限。物理双扬声器、实际音效、通话降噪和外接 Type-C 音频仍需验证。
+
+## GPS、蓝牙与 NFC 检查
+
+在构建机执行 `python3 repair/radio/xtra.py`，仅将 M1 和 X720 原厂 gps.conf 中被注释的三个 XTRA2 地址改为启用 HTTPS 的地址。系统会尝试向外部服务器下载卫星辅助数据。未修改定位权限、网络定位服务商、SUPL 或紧急定位设置。实机 /system/etc/gps.conf 的新 SHA-256 为 6ec0611e6992e0dd0bc3bf2483ee7b510f4648e3e2986d5206c5064612952deb，原件在 /system/etc/.zl1-gps-before。回退时先核对原件与 xtra.py 中的基线哈希一致。
+
+- 手机 curl 在 Wi-Fi 下使用 IPv4 和 HTTPS 从三个地址均得到 200 响应，Java 复测有一次超时。开机未再看到缺少 XTRA 服务器的错误。没有读取坐标，未验证数据注入或室外首定位时间。FusedProxy、FLP Geofence 和 ActivityRecognitionProxy 绑定告警仍在。
+- 蓝牙报告 Qualcomm Rome。10 个 NVM 和 rampatch 固件与 026S 一致。构建机运行 `bash repair/radio/build.sh` 可编译网络和蓝牙探针。BtCheck 需系统授予蓝牙管理权限，只有显式指定 --cycle 且初始关闭时才尝试开关。锤子原厂 shell 不具备所需管理权限。
+- NFC 服务开启。锁屏和熄屏时普通读卡掩码为 0。开机有控制器待机唤醒重试，未更改 NFC 固件、安全元件或卡路由配置。需要解锁后用普通 NFC 标签验证。
