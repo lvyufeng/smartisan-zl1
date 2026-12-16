@@ -26,7 +26,24 @@ if paths:
     print('cache misses with prebuilt counterpart',len(found & paths),'of',len(paths))
     for path in sorted(paths - found):
         print('check separately',path)
-actions = shell('dumpsys package | grep "com.android.location.service."')
-for a in ['FusedLocationProvider','FusedProvider','GeofenceProvider','ActivityRecognitionProvider']:
-    print(a, 'registered' if 'com.android.location.service.'+a+':' in actions else 'not listed')
+actions = {s.strip() for s in shell("dumpsys package | grep -F 'com.android.location.service.'").splitlines()}
+for pkg, interfaces in [
+    ('com.qualcomm.location', ['FusedLocationProvider','v3.NetworkLocationProvider']),
+    ('com.amap.android.location', ['v3.NetworkLocationProvider']),
+    ('com.baidu.location.fused', ['FusedProvider','GeofenceProvider','ActivityRecognitionProvider']),
+]:
+    services = shell('dumpsys activity services '+pkg)
+    for interface in interfaces:
+        action = 'com.android.location.service.' + interface
+        intent = 'intent={act=' + action + ' pkg=' + pkg + '}'
+        active = any(intent in block and 'app=ProcessRecord{' in block
+                     for block in services.split('* ServiceRecord{')[1:])
+        print(pkg, interface, 'registered' if action+':' in actions else 'not listed',
+              'running' if active else 'no running service found')
+xtra = shell('logcat -d -s LocSvc_ApiV02:E')
+print('XTRA injection errors',sum('setXtraData' in s and 'failed status' in s
+                                  for s in xtra.splitlines()))
+visible_log = shell('logcat -d -v threadtime -s IzatSvc_PassiveLocListener:E')
+print('IzatSvc_PassiveLocListener onLocationChanged errors',
+      len(re.findall(r'\bE\s+IzatSvc_PassiveLocListener\s*:.*\bonLocationChanged\b', visible_log)))
 print(shell('getprop init.svc.thermal-engine;cat /sys/class/power_supply/battery/{status,capacity,current_now};cat /proc/uptime'))

@@ -5,10 +5,10 @@ import javax.net.ssl.HttpsURLConnection;
 // No location API, redirects, file output, or changes to the system trust store.
 public final class XtraCheck {
     public static void main(String[] args) {
-        for (int i=1;i<=3;i++) {
+        for (int i=4;i<=6;i++) {
             HttpsURLConnection conn=null;
             try {
-                URL url=new URL("https://xtrapath"+i+".izatcloud.net/xtra2.bin");
+                URL url=new URL("https://xtrapath"+i+".izatcloud.net/xtra3grc.bin");
                 conn=(HttpsURLConnection)url.openConnection();
                 conn.setConnectTimeout(4000);
                 conn.setReadTimeout(4000);

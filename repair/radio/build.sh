@@ -7,3 +7,6 @@ javac -source 1.7 -target 1.7 -bootclasspath "$P/sdk/23/android.jar" XtraCheck.j
 java -jar "$P/sdk/tools/linux/lib/dx.jar" --dex --output=xtra.jar XtraCheck.class
 java -jar "$P/sdk/tools/linux/lib/dx.jar" --dex --output=bt.jar BtCheck.class
 sha256sum xtra.jar bt.jar
+javac -source 1.7 -target 1.7 -bootclasspath "$P/sdk/23/android.jar" AssistCheck.java
+java -jar "$P/sdk/tools/linux/lib/dx.jar" --dex --output=assist.jar AssistCheck.class
+sha256sum assist.jar

@@ -96,9 +96,9 @@ Smartisan 6.1.3 的 AutoBrightnessController.dump 会在没有光感样本时调
 
 ## GPS、蓝牙与 NFC 检查
 
-在构建机执行 `python3 repair/radio/xtra.py`，仅将 M1 和 X720 原厂 gps.conf 中被注释的三个 XTRA2 地址改为启用 HTTPS 的地址。系统会尝试向外部服务器下载卫星辅助数据。未修改定位权限、网络定位服务商、SUPL 或紧急定位设置。实机 /system/etc/gps.conf 的新 SHA-256 为 6ec0611e6992e0dd0bc3bf2483ee7b510f4648e3e2986d5206c5064612952deb，原件在 /system/etc/.zl1-gps-before。回退时先核对原件与 xtra.py 中的基线哈希一致。
+在构建机执行 `python3 repair/radio/xtra.py`，仅将 M1 和 X720 原厂 gps.conf 中被注释的三个 XTRA2 地址改为启用 HTTPS 的地址。系统会尝试向外部服务器下载卫星辅助数据。未修改定位权限、网络定位服务商、SUPL 或紧急定位设置。此前 XTRA2 阶段的 /system/etc/gps.conf SHA-256 为 6ec0611e6992e0dd0bc3bf2483ee7b510f4648e3e2986d5206c5064612952deb，原件在 /system/etc/.zl1-gps-before。回退时先核对原件与 xtra.py 中的基线哈希一致。
 
-- 手机 curl 在 Wi-Fi 下使用 IPv4 和 HTTPS 从三个地址均得到 200 响应，Java 复测有一次超时。开机未再看到缺少 XTRA 服务器的错误。没有读取坐标，未验证数据注入或室外首定位时间。FusedProxy、FLP Geofence 和 ActivityRecognitionProxy 绑定告警仍在。
+- 手机 curl 在 Wi-Fi 下使用 IPv4 和 HTTPS 从三个地址均得到 200 响应，Java 复测有一次超时。开机未再看到缺少 XTRA 服务器的错误。没有读取坐标，未验证数据注入或室外首定位时间。该阶段的三个代理绑定告警已在后续 026S 适配中解决。
 - 蓝牙报告 Qualcomm Rome。10 个 NVM 和 rampatch 固件与 026S 一致。构建机运行 `bash repair/radio/build.sh` 可编译网络和蓝牙探针。BtCheck 需系统授予蓝牙管理权限，只有显式指定 --cycle 且初始关闭时才尝试开关。锤子原厂 shell 不具备所需管理权限。
 - NFC 服务开启。锁屏和熄屏时普通读卡掩码为 0。开机有控制器待机唤醒重试，未更改 NFC 固件、安全元件或卡路由配置。需要解锁后用普通 NFC 标签验证。
 
@@ -187,7 +187,7 @@ ZL1 共用设备树的 [LineageOS](https://github.com/LineageOS/android_device_l
 
 - 六次开机 SchedPolicy 错误来自 dex2oat。构建机执行 `PYTHONPATH=. python3 -B repair/schedule/image.py`，只把 dex2oat/tasks 从 0664 恢复至 M1 的 0666。此改动允许更多本地进程尝试向这一低权重任务列表写入，仍受内核和 SELinux 限制。ZL1 使用 CPU controller 的绑定挂载，权重 52，无法复现原 M1 的独立 cpuset 核心掩码。临时启动观察到 5 个线程进入该分组。正式 dex60.img 长 36597760 字节，回读 SHA-256 为 1e86a62795deeccf86db0866036863bfc56f35f93d4810f9a2cdbf7a38b18b07。回退用 usb60.img。
 - Android 系统中执行 `adb -s "$ANDROID_SERIAL" shell sh < repair/art/build.sh`，核对输出为 ARM64、PIC 和正确的 JAR 路径。记录本次文件摘要。在挂载 /data 和可写 /system 的恢复环境中运行 `adb -s "$ANDROID_SERIAL" shell sh -s apply "$DIGEST" < repair/art/install.sh`。用本次输出的摘要作为 DIGEST，不复用别的构建的 ODEX。restore 只移除摘要一致的新增文件。此修复仅处理 com.qti.dpmframework.jar 的真实编译失败，保留原缓存权限。其他缓存未命中时仍可能从 /system 预编译目录加载。
-- `python3 -B qa/framework.py` 汇总可见启动日志和文件存在性，不证明每个 ODEX 均已被加载。使用 `adb -s "$ANDROID_SERIAL" shell sha256sum -c - < qa/maintenance.sha256` 比对本机当前七项结果。不同构建的 DPM 文件摘要可能变化。
+- `python3 -B qa/framework.py` 汇总可见启动日志和文件存在性，不证明每个 ODEX 均已被加载。使用 `adb -s "$ANDROID_SERIAL" shell sha256sum -c - < qa/maintenance.sha256` 比对本机当前清单。不同构建的 DPM 文件摘要可能变化。
 
 ### 定位与多媒体
 
@@ -198,3 +198,14 @@ ZL1 共用设备树的 [LineageOS](https://github.com/LineageOS/android_device_l
 充电连续采样可在主机先写入表头 `printf 'elapsed_s\tstate\tlevel\tcurrent_raw\terrors\n' > charge.tsv`，再按需执行 `adb -s "$ANDROID_SERIAL" shell sh -s --tsv < qa/charge.sh >> charge.tsv`。使用 `python3 -B qa/check_charge.py charge.tsv` 汇总。只合并同次启动的有序样本。errors 统计当前日志缓冲区中匹配的行数，日志轮换后需要重新开始。Full 与电量读数 100 分开统计。
 
 满电收尾修正覆盖了从 99% 到 100% 的另一条路径。第一版在实机 Full、正电流时已消除预测报错，但锁屏动画仍可能沿用之前的底图并持续绘制。当前 build.py 还生成 finish.odex 供构建机校验，运行 `python3 -B repair/charge/verify_finish.py repair/charge/finish.odex`。仅在实际电量为 100 且动画底图尚未满格时直接调用原版更新底图并结束动画的路径。install.sh 的 apply 包含两次修改，已安装第一版时使用 upgrade。恢复仍使用 restore 回到仅有滑动条修改的版本。
+
+## 026S 定位硬件代理
+
+本机保留 Smartisan M1 的高通定位服务、高德网络定位与原始 izat.conf。在 X720 026S 的 /system/priv-app/FusedLocation_Baidu 中找到三个缺失接口。采用原签名 com.baidu.location.fused，SHA-256 见 qa/maintenance.sha256。此组件持有精确定位及硬件定位权限。系统未授予模拟定位和完全跨用户权限。安装前应了解新增提供方及权限，仓库不含 APK。
+
+- 在构建机从本机已核验的 026S 镜像提取 FusedLocation_Baidu.apk。使用 apksigner verify --print-certs 验证原件，签名证书 SHA-256 应为 4d27d399025d227889dda34c3d8854f1c2f8ebc89d063949cf97a723990ff395。执行 bash repair/radio/overlay.sh，将三个硬件服务的包名与原 v2 覆盖内容合并，保持单一资源包。v3 仅改动硬件代理选择，不替换默认融合定位或网络定位服务。
+- 在 TWRP 挂载可写 /system，将原件和签名后的 Zl1Idle-v3.apk 放入 /tmp，运行 repair/radio/provider.sh apply。要求 v2 与当前安装原件哈希匹配。重启后在普通 Android 的 ADB shell 运行 repair/radio/precompile.sh，记录输出摘要。在恢复环境挂载 /data 和可写 /system 后，执行 repair/radio/finish.sh odex 加本次摘要。未更改 dalvik-cache 权限。回退先执行 finish.sh undo-odex 加对应摘要，再执行 provider.sh restore。
+- 运行 `ANDROID_SERIAL="$SERIAL" python3 -B qa/framework.py` 分别核对应用声明、运行中的服务记录和错误计数。记录存在不能证明地理围栏或活动识别准确度。试用 026S 的 NLP_MODE=1 后仍有被动回调告警，已用 izat_trial.sh restore 还原为 4。
+- 编译 repair/radio/build.sh 后，手动运行 assist.jar 中的 AssistCheck 可通过系统服务请求单次 XTRA 刷新。此操作联网，不读取定位结果。accepted=true 只表示接受命令。对比 LocSvc_ApiV02 的 setXtraData 和调制解调器返回值。脚本 finish.sh 中的 pair、xtra3、grc 是互斥对照项，先用对应的 undo- 参数恢复原 XTRA2 文件再切换。
+
+当前采用 finish.sh grc，使用 xtrapath4 至 xtrapath6 的 HTTPS xtra3grc.bin。保留 SUPL、紧急定位与权限设置。原来的 XTRA2 先后在第 60、34 块报 INVALID_PARAMETER，另一组 xtra3grcej.bin 在第 47 块报 GENERAL_FAILURE。当前配置三次主动请求均未再见同类拒绝。网络统计使用系统共享 UID，仅作辅助观察。尚无调制解调器正向回执，未测试室外首次定位时间。熄屏时 Java 探针曾超时，亮屏复测三个 HTTPS 地址均读到二进制数据。第 282 秒复查有 4 次被动监听回调错误，未隐藏这些记录。
