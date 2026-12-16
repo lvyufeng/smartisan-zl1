@@ -170,3 +170,27 @@ ZL1 共用设备树的 [LineageOS](https://github.com/LineageOS/android_device_l
 - 范围按安装路径或包名含 Smartisan 以及配套触宝拨号包选取，包含主题、预装合作应用和使用 Android 包名的定制组件。
 - 网络列是 xt_qtaguid 的非回环、未分标签总计行。共享 UID 或缺失计数时留空。进程列只对两次均在场且 PID、启动计数一致的同名进程集合计算，留空表示没有可比样本。无法计入两次采样之间短暂运行并退出的进程。
 - wakeups_delta 是唤醒型闹钟的投递计数差值。pending_wakeup_alarms 是待执行计划数。多项任务可能合并投递，USB 下内核可能根本没有挂起。各列均无法单独证明耗电量、上传内容或投递成功。
+
+## 养老版收尾
+
+按 [验收清单](qa/maintenance-6.1.3.md) 跟踪实机验证。以下操作仅针对当前 ZL1 DVT1 的指定版本。使用 TWRP 时先确认目标、挂载状态和备份，完成后卸载 system 并只读检查文件系统。禁止套用到新版供体。
+
+### 锁屏充电预测
+
+原版捕捉电池信息后，按电流估算动画步长，再请求 5 秒后复采。满电时非负电流会落入错误分支。本次保留充电类型检测、原有动画收尾及停止预测的条件。电量等于 100 时跳过步长计算，以零值完成原有的电量图更新，再把复查间隔延长到 60 秒。电量下降后，下一次采样恢复 5 秒间隔。低于 100 时沿用原电流符号约定。未改变 healthd、充电限流、温控或快充协议。
+
+- 构建机在 /srv/zl1 执行 `python3 -B repair/charge/build.py`，需要 GNU AArch64 汇编工具。基于原件及已验证的滑动条修改生成 charge.bin。补丁借用了测试文本更新位置，省略该处的调试步长显示。实际动画更新调用保留。运行 `cd repair/charge && python3 test.py` 需要 Unicorn 2，仿真替代 ART 调用，检查电量 0 至 100 与两个预测开关状态。
+- 已安装单轮动画补丁后，在恢复环境把本次生成的 charge.bin 放入 /tmp。运行 `adb -s "$ANDROID_SERIAL" shell sh -s apply < repair/charge/install.sh`。恢复时用 restore 替换 apply，依赖 .KeyguardSmartisan.odex.before-charge。若还需撤销单轮动画，应先撤销充电修改。
+- 正常系统使用 `adb -s "$ANDROID_SERIAL" shell sh < qa/charge.sh` 读取电池驱动和框架状态。100% 时驱动状态仍可能为 Charging，应区分容量与 Full 状态。当前 USB 连线不能验收墙充快充和拔线放电。
+
+### 编译调度与 ART
+
+- 六次开机 SchedPolicy 错误来自 dex2oat。构建机执行 `PYTHONPATH=. python3 -B repair/schedule/image.py`，只把 dex2oat/tasks 从 0664 恢复至 M1 的 0666。此改动允许更多本地进程尝试向这一低权重任务列表写入，仍受内核和 SELinux 限制。ZL1 使用 CPU controller 的绑定挂载，权重 52，无法复现原 M1 的独立 cpuset 核心掩码。临时启动观察到 5 个线程进入该分组。正式 dex60.img 长 36597760 字节，回读 SHA-256 为 1e86a62795deeccf86db0866036863bfc56f35f93d4810f9a2cdbf7a38b18b07。回退用 usb60.img。
+- Android 系统中执行 `adb -s "$ANDROID_SERIAL" shell sh < repair/art/build.sh`，核对输出为 ARM64、PIC 和正确的 JAR 路径。记录本次文件摘要。在挂载 /data 和可写 /system 的恢复环境中运行 `adb -s "$ANDROID_SERIAL" shell sh -s apply "$DIGEST" < repair/art/install.sh`。用本次输出的摘要作为 DIGEST，不复用别的构建的 ODEX。restore 只移除摘要一致的新增文件。此修复仅处理 com.qti.dpmframework.jar 的真实编译失败，保留原缓存权限。其他缓存未命中时仍可能从 /system 预编译目录加载。
+- `python3 -B qa/framework.py` 汇总可见启动日志和文件存在性，不证明每个 ODEX 均已被加载。使用 `adb -s "$ANDROID_SERIAL" shell sha256sum -c - < qa/maintenance.sha256` 比对本机当前七项结果。不同构建的 DPM 文件摘要可能变化。
+
+### 定位与多媒体
+
+高通服务实际绑定 FusedLocationProvider 与 v3.NetworkLocationProvider。框架另外查询 FusedProvider、GeofenceProvider、ActivityRecognitionProvider，包管理器没有列出三种服务。保留告警，未将不同接口强行重定向。室外定位及地理围栏仍须独立验收。
+
+将 qa/CodecCheck.java 置于构建机 /srv/zl1/qa/codec，执行 bash qa/build_codec.sh。把 codec.jar 发送到手机 /data/local/tmp/zl1-codec-check.jar 后运行 `adb -s "$ANDROID_SERIAL" shell 'CLASSPATH=/data/local/tmp/zl1-codec-check.jar app_process /system/bin CodecCheck'`，之后移除测试 JAR。测试仅用内存合成帧，不打开摄像头或录音。两路摄像头均报告 1080p 配置，高通 AVC 编码和解码各返回 30 帧。临时探针在本机尝试创建自身的缓存时出现权限告警，仍可运行。未验证画质、实际帧率和音画同步。
