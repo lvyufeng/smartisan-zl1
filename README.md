@@ -6,7 +6,7 @@
 
 ## 从这里开始
 
-- **查看实机结果**　[RC1 验收记录](docs/rc1.md) · [长期维护清单](qa/maintenance-6.1.3.md)
+- **查看实机结果**　[RC1 验收记录](docs/rc1.md) · [长期维护清单](qa/maintenance-6.1.3.md) · [自动化回归](docs/automation.md)
 - **参与开发**　[构建环境与输入](docs/development.md) · [贡献指南](CONTRIBUTING.md)
 - **查找修复**　[显示与外设](docs/hardware.md) · [温控与功耗](docs/power.md) · [系统与多媒体](docs/maintenance.md)
 
