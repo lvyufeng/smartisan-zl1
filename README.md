@@ -11,7 +11,7 @@
 | 显示 | 1080p 60 Hz、触控、手动色温调节、背光映射 | 色温重启恢复、合成负载、自动亮度稳定性 |
 | 相机 | 前后摄像头注册、预览、切换 | 录像、成片、第三方调用 |
 | 交互 | 亮屏和熄屏指纹解锁、大爆炸 | 应用内指纹认证 |
-| 传感器 | 加速度、陀螺仪、光感、距离事件 | 磁力计重新探测后可用，普通重启后丢失 |
+| 传感器 | 加速度、陀螺仪、光感、距离，以及重启后的磁力计与旋转矢量 | 实际航向、精度和长时间稳定性 |
 | 红外 | 乐视遥控器、QuickSet 服务、MAXQ616 初始化 | 家电响应、Android 通用红外接口 |
 | 通信 | Wi-Fi 连接 | 双卡通话、蓝牙音频、GPS、NFC 标签 |
 
@@ -37,3 +37,9 @@
 - `repair/display/image.py` 以经过哈希检查的 ir60stock.img 为基线生成 pcc60.img，添加独立的按需显示服务及文件标签。保留原有 SELinux 策略。运行时需要将 slider.so 部署到 /system/lib64/libcalibration_jni.so，将 zl1-pcc 部署到 /system/bin/zl1-pcc，后者使用 0755、root:shell 和 mm-pp-daemon_exec 标签。
 - 硬件路径处理 29000–32768 范围的红蓝增益，绿色保持 32768。开机读取 persist.sys.zl1.rgb，调整期间读取 sys.zl1.rgb，停止约 560 毫秒后仅保存变化的值并退出。sys.zl1.pcc 表示硬件初始化结果。若初始化失败，滑块仍可调用原软件路径。
 - 回退需配套恢复 ir60stock.img 与此前的 repair/ir/color.so，移除新增的 zl1-pcc。回退前应确认旧镜像和库均可用。
+
+## 指南针重启复测
+
+使用 repair/rediscover.py 的输出作为输入，运行 repair/mag_probe.py 生成 repair/probe.conf，对应 /system/etc/sensors/sensor_def_qcomdev.conf。文件 SHA-256 为 a28ec0b424740eaaae3ef0beb04cf0bf650d8ce0b36f9ceb41f398305c5523f2。配置有意让探测项 1900 的版本高于文件版本，仅在本机旧版高通服务上测试过。未直接改写 sns.reg。旧的延时试验没有解决问题。
+
+从 Fastboot 启动和随后普通重启均识别 AK09911。两次启动后的首轮 4 秒采样分别有 80/81 和 79/80 个非零有限磁场向量。各自复采均为 80/80，其中 77 次读数变化，时间戳递增，标准旋转矢量均有 100 个事件。未验证相对真实北向的误差。
