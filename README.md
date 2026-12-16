@@ -59,3 +59,11 @@ adb -s "$ANDROID_SERIAL" shell rm -f /data/local/tmp/zl1-thermal.sh
 温度字段后缀 c、mc、dc 在此内核上分别表示摄氏度、千分之一摄氏度、十分之一摄氏度。末两列为大核频率驻留时间中 307.2 MHz 和至少 1824 MHz 的千分比，首行无前次样本。频率驻留不等于 CPU 利用率。采样本身会产生负载，尤其是密集读取 sysfs 时。此工具按节点名称查找传感器，不依赖固定编号。
 
 本次 USB 供电熄屏观察中，间隔 10.01 秒读取两次驻留计数，307.2 MHz 增加 988 个计数，1824 MHz 增加 4 个，2342.4 MHz 增加 0 个。机身参考温度 35°C，电池 34°C。没有调整频率或温控阈值。此结果不代表脱线待机续航或持续高负载表现。
+
+## 自动亮度诊断修复
+
+Smartisan 6.1.3 的 AutoBrightnessController.dump 会在没有光感样本时调用求平均值的方法，导致 dumpsys power 除零并中断。正常调光使用的 add 方法已有空队列判断。repair/display/lux_dump.py 只修改 M1 对应版本 ARM64 services.odex 中的诊断调用点，保留调光算法和亮度曲线。有时间戳时读取缓存的稳定光照值，无时间戳时跳过 current state 一行。缓存值可能滞后，不能当作实时光感读数。
+
+在构建机项目根目录运行 python3 repair/display/lux_dump.py，输入为 work/m1/system/framework/oat/arm64/services.odex。脚本拒绝其他版本及重复处理。输出的 repair/display/services.odex 预期 SHA-256 为 1a5e1025ee569422991075e3b2f24dea3b97ed6320de973b1ffce4f0d8ee0e7e。仅适用于此版本预编译代码，重新生成 ODEX 后需重新核验。
+
+实机在恢复环境校验后替换，原文件保留于 /system/framework/oat/arm64/.zl1-lux-backup。回退时核对原件 SHA-256 与脚本 BASE 一致后，在恢复环境用它还原同目录 services.odex。亮屏、进入休眠和熄屏状态下均能读取 ThermalMonitor 段。
