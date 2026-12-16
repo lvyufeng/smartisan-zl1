@@ -33,7 +33,7 @@ if v2:
     expected={n[8:]:h for h,n in (line.split('  ',1) for line in Path('trial.files').read_text().splitlines())}
     expected.update({n:h for h,n in (line.split('  ',1) for line in files)})
 if v3:
-    additions={'etc/permissions/android.hardware.consumerir.xml':Path('android.hardware.consumerir.xml')}
+    additions={'etc/permissions/android.hardware.consumerir.xml':Path(__file__).resolve().parent / 'permissions/android.hardware.consumerir.xml'}
     for lib in ('lib','lib64'):
         additions[lib+'/hw/sensors.msm8996.so']=Path('work/m1/system')/lib/'hw/sensors.msm8996.so'
         additions[lib+'/libbinder.so']=Path('work/compat')/lib/'libbinder.so'

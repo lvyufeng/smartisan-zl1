@@ -16,7 +16,9 @@ def test(x):
    if a: return (repo,b,','.join(a),u)
   except:pass
  return repo,b,'unknown',rev
-with cf.ThreadPoolExecutor(10) as e:
- allrefs=sum(e.map(refs,open('panels.tsv')),[])
- print(len(allrefs),file=__import__('sys').stderr)
- for row in e.map(test,allrefs):print(*row,sep='\t',flush=True)
+
+if __name__ == "__main__":
+    with cf.ThreadPoolExecutor(10) as e:
+        allrefs=sum(e.map(refs,open('panels.tsv')),[])
+        print(len(allrefs),file=__import__('sys').stderr)
+        for row in e.map(test,allrefs):print(*row,sep='\t',flush=True)

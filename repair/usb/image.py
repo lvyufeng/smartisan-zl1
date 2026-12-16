@@ -1,7 +1,7 @@
 """Replace the X720 engineering default with charge-only USB on zl1."""
 import gzip,hashlib,struct
 from pathlib import Path
-from stage import ramdisk
+from port.stage import ramdisk
 src=Path("zram512.img").read_bytes()
 assert hashlib.sha256(src).hexdigest()=="602abfd5c99cba0de00865a7495b5034cc0745aee4305c43ed86ab3e904a531a"
 old=ramdisk(src)

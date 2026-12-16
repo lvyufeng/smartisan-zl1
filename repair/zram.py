@@ -1,7 +1,7 @@
 """Enable 512 MiB LZO swap on the existing RAM-backed zl1 block device."""
 import gzip,hashlib,struct
 from pathlib import Path
-from stage import ramdisk
+from port.stage import ramdisk
 src=Path("lux60.img").read_bytes()
 assert hashlib.sha256(src).hexdigest()=="74220fb30adb2db6b6fec958054d4721f5eddceed4e18364e83ef38bbb81a40b"
 old=ramdisk(src)

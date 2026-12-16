@@ -1,7 +1,7 @@
 """HAL3 boot default for DVT1, no runtime setprop or flash."""
 import gzip,hashlib,struct
 from pathlib import Path
-from stage import ramdisk
+from port.stage import ramdisk
 src=Path("dex60.img").read_bytes()
 assert hashlib.sha256(src).hexdigest()=="1e86a62795deeccf86db0866036863bfc56f35f93d4810f9a2cdbf7a38b18b07"
 old=ramdisk(src)

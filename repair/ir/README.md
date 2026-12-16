@@ -1,6 +1,6 @@
 # ZL1 红外和色温
 
-在 sheng-flash 的 /srv/zl1 工作。原始应用与签名文件、构建输出都保存在 VM。X720 026S 的 consumerir.default.so 是 Demo IR HAL，不能用 hasIrEmitter 返回值证明发光。实机内核识别 soc:ir-remote、MAXQ616、ttyHSL1。原厂服务为 EUI 的 /app/UEIQuicksetSDKLeTV/UEIQuicksetSDKLeTV.apk。通过原厂 ISetup 设置 /dev/ttyHSL1 和 230400，IControl 提交按键。红外供电为 /sys/remote/enable，需先上电再连接。未改系统通用 HAL。
+在已配置工具链的构建机项目根目录运行。原始应用、签名文件和构建输出应留在私有构建环境中。X720 026S 的 consumerir.default.so 是 Demo IR HAL，不能用 hasIrEmitter 返回值证明发光。实机内核识别 soc:ir-remote、MAXQ616、ttyHSL1。原厂服务为 EUI 的 /app/UEIQuicksetSDKLeTV/UEIQuicksetSDKLeTV.apk。通过原厂 ISetup 设置 /dev/ttyHSL1 和 230400，IControl 提交按键。红外供电为 /sys/remote/enable，需先上电再连接。未改系统通用 HAL。
 
 - build.sh 构建离线 org.zl1.remote，使用单独本地签名，仅在手动按键时提交。使用 QuickSet 接口的参考实现见 [LineageOS](https://github.com/LineageOS/android_device_leeco_msm8996-common/tree/lineage-18.1/consumerir-transmitter)。LG 键码参考 [LG 电视红外码表](https://gist.github.com/ledoge/ab78723efdaa00e6815e30d1792790fd)。
 - stock.sh 从 EUI 的 LetvRemoteControl_preinstall.odex 及 /framework/arm/boot.oat 还原 44 份 DEX。package.sh 保留原 APK 资源和原生库，使用本机应用签名重新打包。与官方签名不同，不能覆盖官方签名版本。

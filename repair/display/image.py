@@ -1,7 +1,7 @@
 """Generate a separate trial image from the verified 60Hz IR build."""
 import gzip,hashlib,struct
 from pathlib import Path
-from stage import ramdisk
+from port.stage import ramdisk
 src=Path('ir60stock.img').read_bytes()
 assert hashlib.sha256(src).hexdigest()=='2bf7a99babc877712253bb1358042be8901f9676645d9d0b5f6db4191a74a29f'
 old=ramdisk(src)

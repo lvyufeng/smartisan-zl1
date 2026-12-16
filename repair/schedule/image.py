@@ -3,7 +3,7 @@ from pathlib import Path
 import gzip
 import hashlib
 import struct
-from stage import ramdisk
+from port.stage import ramdisk
 
 src = Path('usb60.img').read_bytes()
 assert hashlib.sha256(src).hexdigest() == '6e9364fd556a1be29c69c05b8caa3b5640ee2a30515ef49197403783384efa35'

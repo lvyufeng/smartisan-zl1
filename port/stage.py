@@ -1,4 +1,4 @@
-"""Offline Android 6 port inventory. Run under /srv/zl1 on sheng-flash."""
+"""Offline Android 6 port inventory. Run from the project root."""
 from pathlib import Path
 import gzip, hashlib, json, re, shutil, struct, subprocess, zipfile
 

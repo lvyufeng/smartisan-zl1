@@ -1,7 +1,7 @@
 """Put only the ZL1 light controller ahead of services.jar for system_server."""
 import gzip,hashlib,struct
 from pathlib import Path
-from stage import ramdisk
+from port.stage import ramdisk
 src=Path("pcc60.img").read_bytes()
 assert hashlib.sha256(src).hexdigest()=="3414eae60d6c9eaf1cf99c4d7e68fdb99a62cdee07caaacff1cd2c3d48937482"
 old=ramdisk(src)

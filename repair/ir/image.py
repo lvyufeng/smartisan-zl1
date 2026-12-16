@@ -1,6 +1,6 @@
 from pathlib import Path
 import struct,hashlib,gzip,xml.etree.ElementTree as ET
-from stage import ramdisk
+from port.stage import ramdisk
 ir=Path("repair/ir")
 b=Path("panel60.img").read_bytes()
 assert hashlib.sha256(b).hexdigest()=="e156e76e4e4071bd3d6803d78cd516b8a11e40e32993cd5d51f1a32185fc5a17"

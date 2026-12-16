@@ -20,3 +20,19 @@
 **/build/
 **/classes/
 **/smali*/
+
+# Public project metadata and source-only checks
+!/LICENSE
+!/CONTRIBUTING.md
+!/.github/**/*.md
+!/.github/*.md
+!/.github/workflows/checks.yml
+!/docs/*.md
+!/release/README.md
+!/release/update-binary
+!/qa/camera_checks.md
+!/qa/maintenance-6.1.3.md
+!/qa/system-audit-20261216.md
+!/qa/maintenance.sha256
+!/repair/charge/charge.s
+!/scripts/check.py

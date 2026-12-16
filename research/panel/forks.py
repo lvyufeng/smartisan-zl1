@@ -1,4 +1,7 @@
-exec(open('branches.py').read().split('with cf.ThreadPoolExecutor')[0])
+import concurrent.futures as cf
+import requests
+from branches import test
+
 def query(p):
  url='https://api.github.com/search/repositories?q=msm8996+leeco+kernel+fork%3Atrue&per_page=100'+p
  res=requests.get(url,timeout=15)
