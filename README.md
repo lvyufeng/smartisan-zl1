@@ -12,7 +12,7 @@
 | 相机 | 前后摄 HAL 3.3、Camera2 FULL 元数据和原生预览 | RAW 成片、实际录像、DCI 档位和第三方调用 |
 | 交互 | 亮屏和熄屏指纹解锁、大爆炸 | 应用内指纹认证 |
 | 传感器 | 加速度、陀螺仪、光感、距离，以及重启后的磁力计与旋转矢量 | 实际航向、精度和长时间稳定性 |
-| 红外 | 乐视遥控器、QuickSet 服务、MAXQ616 初始化 | 家电响应、Android 通用红外接口 |
+| 红外 | 乐视遥控器与 QuickSet 系统预装、服务绑定、MAXQ616 初始化 | 家电响应、Android 通用红外接口 |
 | 通信 | Wi-Fi 连接 | 双卡通话、蓝牙音频、GPS、NFC 标签 |
 
 ## 代码导航
@@ -240,6 +240,6 @@ USB 充电熄屏对照中，普通模式 124.356 秒内，USB 活跃 124.337 秒
 
 X720 DVT1 实测，原厂 camera.msm8996.so 已含 HAL3。构建机在 /srv/zl1 执行 `PYTHONPATH=. python3 -B repair/camera/image.py`，校验基线 dex60.img 后，仅在 ramdisk 的 default.prop 追加 persist.camera.HAL3.enabled=1。实机此前该属性为空，未写 /data 属性，也未替换相机库。已有持久属性的设备须单独验证。回退镜像为 dex60.img。
 
-本机先临时启动 hal3-test.img，再将同一镜像写入 boot 并重启。文件 36597760 字节，SHA-256 为 57aebc6cd3005eec79c26a588cfc3b1f0b31900143f2a96510abacedc8657aec。Fastboot 报告跳过 AVB 尾部复制，写入返回 OKAY。重启后以运行状态确认，未做分区逐字节回读。
+本机先临时启动 hal3-test.img，再将同一镜像写入 boot 并重启。文件 36597760 字节，SHA-256 为 57aebc6cd3005eec79c26a588cfc3b1f0b31900143f2a96510abacedc8657aec。Fastboot 报告跳过 AVB 尾部复制，写入返回 OKAY。重启后以运行状态确认，随后在红外迁移时读回 boot 前 36597760 字节，SHA-256 与该镜像一致。
 
 前后摄均返回 HAL 3.3 和 FULL，原生相机安全入口分别报告 ID 0 和 1 预览运行。后摄 MediaRecorder 输出列表含 3840×2160，未列出 4096×2160，现有 DCI 档位需另行验证。详见[相机核验](qa/camera_checks.md)。
