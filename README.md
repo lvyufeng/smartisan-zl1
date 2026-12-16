@@ -8,7 +8,7 @@
 
 | 模块 | 已验证 | 待验证或修复 |
 | --- | --- | --- |
-| 显示 | 1080p 60 Hz、触控、手动色温调节、背光映射 | 色温重启恢复、合成负载、自动亮度稳定性 |
+| 显示 | 1080p 60 Hz、触控、硬件色温调节及重启恢复、背光映射 | 合成负载、自动亮度长期稳定性 |
 | 相机 | 前后摄像头注册、预览、切换 | 录像、成片、第三方调用 |
 | 交互 | 亮屏和熄屏指纹解锁、大爆炸 | 应用内指纹认证 |
 | 传感器 | 加速度、陀螺仪、光感、距离，以及重启后的磁力计与旋转矢量 | 实际航向、精度和长时间稳定性 |
@@ -67,3 +67,12 @@ Smartisan 6.1.3 的 AutoBrightnessController.dump 会在没有光感样本时调
 在构建机项目根目录运行 python3 repair/display/lux_dump.py，输入为 work/m1/system/framework/oat/arm64/services.odex。脚本拒绝其他版本及重复处理。输出的 repair/display/services.odex 预期 SHA-256 为 1a5e1025ee569422991075e3b2f24dea3b97ed6320de973b1ffce4f0d8ee0e7e。仅适用于此版本预编译代码，重新生成 ODEX 后需重新核验。
 
 实机在恢复环境校验后替换，原文件保留于 /system/framework/oat/arm64/.zl1-lux-backup。回退时核对原件 SHA-256 与脚本 BASE 一致后，在恢复环境用它还原同目录 services.odex。亮屏、进入休眠和熄屏状态下均能读取 ThermalMonitor 段。
+
+## 九档自动亮度
+
+仅针对本机锤子 6.1.3 的控制器。构建机在项目根目录运行 `bash repair/auto/build.sh` 和 `PYTHONPATH=. python3 repair/auto/image.py`。依赖原 M1 系统、Android 预编译工具和已校验的 pcc60.img。构建产物包含厂商代码，不随仓库分发。
+
+- 新增的 /system/framework/zl1-lux.jar 仅包含这组调光类和 LuxWindow，由 lux60.img 在 system_server 的类路径中优先加载。原 services.jar 和 services.odex 不变。回退至 pcc60.img 后会重新读取旧五档设置。
+- 亮度为 18、32、48、72、99、130、166、207、255。基础光照分界为 2、9、26、60、140、320、700、1500 lux。切档后，相邻边界带回差，减少来回切换。单独保存 zl1_auto_lux_v1 和 zl1_auto_values_v1，保留原设置。
+- 传感器回调沿用原有亮屏和距离判断。连续变亮确认窗口 800 ms，变暗 2400 ms，方向反转或采样间隔超过 500 ms 时重新计时。取最后三个样本的中位数，仍由原系统执行渐变。确认窗口不包含渐变时间。
+- TestLux.java 在构建时用断言检查档位、噪声、短时强光、采样中断和方向反转。模拟 120 ms 采样时，首次达到确认条件的采样点分别为 840 ms 和 2400 ms。
