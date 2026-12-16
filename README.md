@@ -9,7 +9,7 @@
 | 模块 | 已验证 | 待验证或修复 |
 | --- | --- | --- |
 | 显示 | 1080p 60 Hz、触控、硬件色温调节及重启恢复、背光映射 | 合成负载、自动亮度长期稳定性 |
-| 相机 | 前后摄像头注册、预览、切换 | 录像、成片、第三方调用 |
+| 相机 | 前后摄 HAL 3.3、Camera2 FULL 元数据和原生预览 | RAW 成片、实际录像、DCI 档位和第三方调用 |
 | 交互 | 亮屏和熄屏指纹解锁、大爆炸 | 应用内指纹认证 |
 | 传感器 | 加速度、陀螺仪、光感、距离，以及重启后的磁力计与旋转矢量 | 实际航向、精度和长时间稳定性 |
 | 红外 | 乐视遥控器、QuickSet 服务、MAXQ616 初始化 | 家电响应、Android 通用红外接口 |
@@ -235,3 +235,11 @@ SilentRoute 静音回放确认 speaker-stereo 和 ACDB 15。两次回放后主 F
 使用 `python3 -B qa/wake_delta.py before.txt after.txt` 对照同一启动周期内两次 idle.sh 快照。held_ms 为累计活跃时间的增量，多个唤醒源可能重叠，不能相加当作耗电量。event 和 wakeup 分别表示内核事件和唤醒计数。不同连接条件应分组比较。
 
 USB 充电熄屏对照中，普通模式 124.356 秒内，USB 活跃 124.337 秒，Wi-Fi 收包锁活跃 6.553 秒，Android 唤醒锁累计 100 毫秒。强制 Doze 的 123.767 秒内，三者分别为 123.727 秒、6.572 秒、57 毫秒。两组系统挂起次数均为 0。已退出强制模式，保留 15 分钟和 10 分钟的正常等待配置。此对照只测量接线状态，不能推算电池待机收益。
+
+## HAL3 与 Camera2
+
+X720 DVT1 实测，原厂 camera.msm8996.so 已含 HAL3。构建机在 /srv/zl1 执行 `PYTHONPATH=. python3 -B repair/camera/image.py`，校验基线 dex60.img 后，仅在 ramdisk 的 default.prop 追加 persist.camera.HAL3.enabled=1。实机此前该属性为空，未写 /data 属性，也未替换相机库。已有持久属性的设备须单独验证。回退镜像为 dex60.img。
+
+本机先临时启动 hal3-test.img，再将同一镜像写入 boot 并重启。文件 36597760 字节，SHA-256 为 57aebc6cd3005eec79c26a588cfc3b1f0b31900143f2a96510abacedc8657aec。Fastboot 报告跳过 AVB 尾部复制，写入返回 OKAY。重启后以运行状态确认，未做分区逐字节回读。
+
+前后摄均返回 HAL 3.3 和 FULL，原生相机安全入口分别报告 ID 0 和 1 预览运行。后摄 MediaRecorder 输出列表含 3840×2160，未列出 4096×2160，现有 DCI 档位需另行验证。详见[相机核验](qa/camera_checks.md)。
