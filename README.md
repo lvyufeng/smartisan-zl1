@@ -243,3 +243,12 @@ X720 DVT1 实测，原厂 camera.msm8996.so 已含 HAL3。构建机在 /srv/zl1 
 本机先临时启动 hal3-test.img，再将同一镜像写入 boot 并重启。文件 36597760 字节，SHA-256 为 57aebc6cd3005eec79c26a588cfc3b1f0b31900143f2a96510abacedc8657aec。Fastboot 报告跳过 AVB 尾部复制，写入返回 OKAY。重启后以运行状态确认，随后在红外迁移时读回 boot 前 36597760 字节，SHA-256 与该镜像一致。
 
 前后摄均返回 HAL 3.3 和 FULL，原生相机安全入口分别报告 ID 0 和 1 预览运行。后摄 MediaRecorder 输出列表含 3840×2160，未列出 4096×2160，现有 DCI 档位需另行验证。详见[相机核验](qa/camera_checks.md)。
+
+## 首次应用优化窗口与资源表兼容
+
+ZL1Idle v3 加载时，锤子进度窗口布局的第 6 行通过 TypedArray 取背景。资源查询返回 cookie 2、索引 817，getPooledStringForCookie 却访问到只有 6 个字符串的覆盖包表，真实锤子背景路径出现在下一张表。v4 在自有覆盖包内按原索引保留锤子资源的 1931 个字符串，再追加原有 6 个字符串，调整覆盖包的 8 个字符串引用。没有修改 Android 或锤子的原始资源 APK，也未关闭优化窗口。此方案仅针对本版固件。保留原厂字符串的生成物仅留在构建机。
+
+- 先按前文生成 v3，保留 repair/radio 下的 manifest、资源和已验证的 APK。构建机 /srv/zl1 执行 `bash repair/dialog/build.sh`。必须保留压缩的 AndroidManifest.xml 和未压缩且对齐的 resources.arsc。旧版 idmap 扫描器会忽略未压缩的 manifest。核对新旧签名及输出摘要。
+- 恢复环境下将 Zl1Idle-v4.apk 放入 /tmp，在可写 /system 上执行 `sh install.sh apply "$DIGEST"`，其中 install.sh 为 repair/dialog/install.sh。保留同机 v3 备份。回退先执行 `sh install.sh restore "$DIGEST"`，再考虑 v3 以前的回退操作。不要并排安装两份覆盖包。
+- 将 qa/BootDialog.java 放入构建机 repair/dialog 后执行 bash qa/build_dialog.sh。正常系统中用 app_process 运行 BootDialog，检查 POOL PASS、Doze、三个定位包名、亮度数组及大爆炸阈值。可选 --dialog 仅作复现，shell 的设置服务上下文受限，不能替代真实开机验收。
+- 本机 TWRP 下使用 repair/dialog/recompile_test.sh stage 临时移开两个已核验的红外 ODEX，测试前确认 /data 已挂载且无对应缓存。重启后确认实际生成两份缓存，系统进程 PID 1443 贯穿编译和启动完成，屏幕启用约 33.2 秒，没有复现旧崩溃。回到恢复环境执行 restore 复原两个 ODEX，再移除仅由本次测试生成的两份应用缓存并重启。未清空用户分区，未验证全量首次刷入。

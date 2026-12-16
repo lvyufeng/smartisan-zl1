@@ -14,7 +14,7 @@
 本机将现有同签名版本迁移到 /system/app/Zl1QuickSet 和 /system/app/Zl1Remote，保留用户数据、UID、原签名和包名映射。未改成 priv-app。QuickSet 读取自身 assets，遥控器需要 lib/arm 下七个库。普通恢复出厂预期保留 APK，已添加的遥控器、下载的码库和应用偏好仍属于用户数据。尚未执行实际清空测试。
 
 - 存量迁移只适用于脚本中锁定的两个安装路径、版本和设备。TWRP 挂载 /data 和可写 /system 后，用 sh 执行 system.sh apply。它校验源文件及副本，并将两个原代码目录移至 /data/.zl1-ir-before。脚本不修改 /data/user。执行期间不要断电。出现中断须检查四个目录的现状后再恢复。卸载并检查文件系统后重启。
-- 首次迁移后优化弹窗在 SmartisanProgressDialog.inflate 发生两次异常，installd 记录 SIGPIPE。Android 进入系统后运行 precompile.sh，记录两个摘要。恢复环境执行 install_oat.sh，按顺序传入 QuickSet ARM64 和遥控器 ARM 的本机 ODEX 摘要。仅移动这两个应用的旧编译缓存。后续两次启动未复现。未修复进度窗口自身，清空数据后其他应用的首次优化仍需回归。
+- 首次迁移后优化弹窗在 SmartisanProgressDialog.inflate 发生两次异常，installd 记录 SIGPIPE。Android 进入系统后运行 precompile.sh，记录两个摘要。恢复环境执行 install_oat.sh，按顺序传入 QuickSet ARM64 和遥控器 ARM 的本机 ODEX 摘要。仅移动这两个应用的旧编译缓存。后续两次启动未复现。后续 v4 资源覆盖包已通过这两个应用的重新优化测试，清空数据后的全量首次优化仍需回归。
 - 迁移回退仅限保留原代码备份、尚无后续应用更新的同一设备。恢复环境执行 system.sh restore，会将预装目录移至 /system/.zl1-ir-stage 并恢复原安装目录。该暂存目录保留供核对。恢复出厂会清除 /data 中的回退备份。
 - 构建机执行 python3 -B repair/ir/stage_system.py，在空的输出路径按清单组装两份 APK 和七个库。完整包还应带上同一系统版本的两份预编译文件、mac_permissions.xml 和匹配启动镜像。目录 0755，普通文件 0644，root:root、system_file。不要打包 /data 的备份目录。
 - 用 qa/ir_system.sh 核对实际加载路径、SYSTEM 标志和库文件，再核对 qa/maintenance.sha256。原生 LaunchActivity 启动后应绑定 ISetup 与 IControl，并出现 616 初始化记录。恢复出厂后的首次离线启动及真实家电响应仍待验证。32 和 64 位通用 consumerir.default.so 均与 026S Demo IR HAL 匹配。第三方通用遥控需要另行适配，不能把 hasIrEmitter=true 当作验证通过。
