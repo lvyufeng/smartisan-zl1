@@ -13,6 +13,7 @@ PROBES = {
     "boot": ("getprop sys.boot_completed", "1"),
     "provisioned": ("settings get global device_provisioned", "1"),
     "setup": ("settings get secure user_setup_complete", "1"),
+    "screen_off_fingerprint": ("settings get global quick_unlock_when_screen_off", "1"),
     "doze": ("dumpsys deviceidle enabled", "1"),
     "hal3_property": ("getprop persist.camera.HAL3.enabled", "1"),
     "thermal": ("getprop init.svc.thermal-engine", "running"),
