@@ -4,6 +4,18 @@
 
 **当前维护版本为 v1.0.0 养老版，实测范围仅限 X720 DVT1，骁龙 821、4 GB + 32 GB、S6D6FA1 屏幕。** 仓库公开适配源码、构建工具和测试记录。完整刷机包包含厂商组件，下载地址为 [ZL1-Smartisan-6.1.3-v1.0.0.zip](https://github.com/lvyufeng/smartisan-zl1/releases/download/v1.0.0/ZL1-Smartisan-6.1.3-v1.0.0.zip)，刷入前请核对 SHA-256 并阅读[整包说明](release/README.md)。Android 6.0.1 已过时，请使用测试设备。
 
+## 实机截图
+
+| 关于手机 | 桌面 | 桌面第二页 |
+| --- | --- | --- |
+| [![关于手机](docs/screenshots/about.png)](docs/screenshots/about.png) | [![桌面](docs/screenshots/home.png)](docs/screenshots/home.png) | [![桌面第二页](docs/screenshots/desktop.png)](docs/screenshots/desktop.png) |
+
+| 大爆炸 | 计算器 | 锁屏 |
+| --- | --- | --- |
+| [![大爆炸](docs/screenshots/boom.png)](docs/screenshots/boom.png) | [![计算器](docs/screenshots/calc.png)](docs/screenshots/calc.png) | [![锁屏](docs/screenshots/lock.png)](docs/screenshots/lock.png) |
+
+[打包下载六张 PNG 原图](https://github.com/lvyufeng/smartisan-zl1/releases/download/v1.0.0/ZL1-Smartisan-6.1.3-screenshots.zip)
+
 ## 从这里开始
 
 - **查看实机结果**　[v1.0.0 更新记录](docs/v1.0.0.md) · [RC2 更新记录](docs/rc2.md) · [RC1 验收记录](docs/rc1.md) · [长期维护清单](qa/maintenance-6.1.3.md) · [自动化回归](docs/automation.md)
