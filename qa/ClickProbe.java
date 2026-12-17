@@ -7,6 +7,8 @@ import java.lang.reflect.Method;
  * Usage:
  *   ClickProbe          report whether the required methods are available
  *   ClickProbe click    play FX_KEY_CLICK once
+ *   ClickProbe reference    play the system charging effect once
+ *   ClickProbe candidate    play two staged UI clicks at the framework gain
  *   ClickProbe test30   temporarily raise stream 1 to 30, play three clicks, then restore 21
  */
 public final class ClickProbe {
@@ -29,10 +31,48 @@ public final class ClickProbe {
             reportAvailability();
         } else if (args.length == 1 && "click".equals(args[0])) {
             playClick();
+        } else if (args.length == 1 && "reference".equals(args[0])) {
+            reference(false);
+        } else if (args.length == 1 && "candidate".equals(args[0])) {
+            reference(true);
         } else if (args.length == 1 && "test30".equals(args[0])) {
             test30();
         } else {
-            System.err.println("usage: ClickProbe [click|test30]");
+            System.err.println("usage: ClickProbe [click|reference|candidate|test30]");
+        }
+    }
+
+    private static void reference(final boolean candidate) {
+        android.os.HandlerThread thread = new android.os.HandlerThread("reference");
+        thread.start();
+        final java.util.concurrent.CountDownLatch done = new java.util.concurrent.CountDownLatch(1);
+        final android.media.SoundPool pool = new android.media.SoundPool(1, STREAM_SYSTEM, 0);
+        try {
+            new android.os.Handler(thread.getLooper()).post(new Runnable() {
+                public void run() {
+                    pool.setOnLoadCompleteListener(new android.media.SoundPool.OnLoadCompleteListener() {
+                        public void onLoadComplete(android.media.SoundPool p, int id, int status) {
+                            float gain = candidate ? 0.5011872f : 1f;
+                            int stream = status == 0 ? p.play(id, gain, gain, 1, 0, 1f) : 0;
+                            if (candidate && stream > 0) {
+                                android.os.SystemClock.sleep(1000);
+                                System.out.println("second stream=" + p.play(id, gain, gain, 1, 0, 1f));
+                            }
+                            System.out.println("reference load=" + status + " stream=" + stream);
+                            done.countDown();
+                        }
+                    });
+                    if (pool.load(candidate ? "/data/local/tmp/zl1-rc2-tick.ogg" : "/system/media/audio/ui/smartisan_power_connect.ogg", 1) == 0)
+                        done.countDown();
+                }
+            });
+            if (done.await(5, java.util.concurrent.TimeUnit.SECONDS)) Thread.sleep(2200);
+            else System.err.println("Reference timeout");
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+        } finally {
+            thread.quit();
+            pool.release();
         }
     }
 

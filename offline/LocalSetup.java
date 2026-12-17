@@ -17,6 +17,18 @@ public final class LocalSetup extends Activity {
                 .setClassName("com.smartisanos.launcher", "com.smartisanos.launcher.Launcher")
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
             if (home.resolveActivityInfo(getPackageManager(), 0) == null) return;
+            try {
+                if (Settings.Global.getInt(getContentResolver(), Settings.Global.DEVICE_PROVISIONED, 0) == 0 &&
+                        Settings.Secure.getInt(getContentResolver(), "user_setup_complete", 0) == 0 &&
+                        Settings.Global.getInt(getContentResolver(), Settings.Global.AUTO_TIME, 0) == 1 &&
+                        System.currentTimeMillis() < 1577836800000L) {
+                    if (!android.os.SystemClock.setCurrentTimeMillis(BuildClock.MILLIS)) {
+                        Log.w("ZL1Setup", "Build time fallback rejected");
+                    }
+                }
+            } catch (RuntimeException e) {
+                Log.w("ZL1Setup", "Clock initialization unavailable", e);
+            }
             boolean device = Settings.Global.putInt(getContentResolver(), Settings.Global.DEVICE_PROVISIONED, 1);
             boolean user = Settings.Secure.putInt(getContentResolver(), "user_setup_complete", 1);
             Log.i("ZL1Setup", "Local provisioning device=" + device + " user=" + user);
@@ -29,6 +41,15 @@ public final class LocalSetup extends Activity {
                     }
                 } catch (RuntimeException e) {
                     Log.w("ZL1Setup", "Could not set idle defaults", e);
+                }
+                try {
+                    String key = "quick_unlock_when_screen_off";
+                    if (Settings.Global.getString(getContentResolver(), key) == null &&
+                            !Settings.Global.putInt(getContentResolver(), key, 1)) {
+                        Log.w("ZL1Setup", "Could not seed screen-off fingerprint preference");
+                    }
+                } catch (RuntimeException e) {
+                    Log.w("ZL1Setup", "Screen-off fingerprint preference unavailable", e);
                 }
                 startActivity(home);
                 getPackageManager().setComponentEnabledSetting(getComponentName(),

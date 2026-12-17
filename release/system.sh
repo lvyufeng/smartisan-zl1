@@ -3,6 +3,8 @@
 set -euo pipefail
 if [[ $(readlink /proc/self/ns/mnt) == $(readlink /proc/1/ns/mnt) ]]; then exit 2; fi
 umask 022
+tick=media/audio/ui/Effect_Tick.ogg
+if (( $# )) && [[ $# != 1 || $1 != --tick ]]; then exit 2; fi
 test ! -e system.img
 mkdir -p orig dest
 tmp=$(mktemp -d)
@@ -27,11 +29,19 @@ mount -o loop,nosuid,nodev,noexec system.img dest
 apk=priv-app/ZL1LocalSetup/LocalSetup.apk
 test -f "dest/$apk" && test ! -L "dest/$apk" || exit 3
 cat LocalSetup.apk >"dest/$apk"
+if [[ ${1:-} == --tick ]]; then
+    test -f "dest/$tick" && test ! -L "dest/$tick" || exit 3
+    echo "337381e93a830b17eb9435403bdaec2c3102f261fb29f6612a819fdfadba07f1  dest/$tick" | sha256sum -c -
+    test -s Effect_Tick.ogg && test ! -L Effect_Tick.ogg || exit 3
+    cat Effect_Tick.ogg >"dest/$tick"
+else
+    tick=
+fi
 umount dest
 e2fsck -fn system.img
 mount -o loop,ro,noload,nosuid,nodev,noexec system.img dest
 sed 's@  /system/@  dest/@' maintenance.sha256 | sha256sum -c --quiet -
-python3 -B - "$tmp/merged" "$apk" <<'PY'
+python3 -B - "$tmp/merged" "$apk" "$tick" <<'PY'
 import sys,os,hashlib
 from pathlib import Path
 def index(root):
@@ -48,7 +58,8 @@ if paths!=index('dest'): raise SystemExit('tree mismatch')
 for p in sorted(paths|{Path('.')}):
     a,b='orig'/p,'dest'/p
     if meta(a)!=meta(b): raise SystemExit(f'{p}: {meta(a)} != {meta(b)}')
-    if content(Path('LocalSetup.apk') if str(p)==sys.argv[2] else a)!=content(b):
+    source = {sys.argv[2]: Path('LocalSetup.apk'), sys.argv[3]: Path('Effect_Tick.ogg')}.get(str(p), a)
+    if content(source)!=content(b):
         raise SystemExit(f'content mismatch {p}')
 print(len(paths),'entries verified')
 PY
