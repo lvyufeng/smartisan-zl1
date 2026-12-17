@@ -39,7 +39,7 @@ for i in 0 1 2 3; do
     unzip -p "$zip" "system.img.$i" >> "$d/system.img" || fail "extract $i"
 done
 [ "$(stat -c %s "$d/system.img")" = 4294967296 ] || fail system-length
-[ "$(stat -c %s "$d/boot.img")" = 36597760 ] || fail boot-length
+[ "$(stat -c %s "$d/boot.img")" = 36593664 ] || fail boot-length
 check() {
     hash=$(awk -v n="$1" '$2==n {print $1}' "$d/SHA256SUMS")
     [ "${#hash}" = 64 ] || fail "hash $1"
@@ -60,6 +60,6 @@ msg "ZL1: writing Boot"
 dd if="$d/boot.img" of="$boot" bs=4096 || fail boot-write
 sync
 expected=$(awk '$2=="boot.img"{print $1}' "$d/SHA256SUMS")
-actual=$(dd if="$boot" bs=4096 count=8935 2>/dev/null | sha256sum)
+actual=$(dd if="$boot" bs=4096 count=8934 2>/dev/null | sha256sum)
 [ "${actual%% *}" = "$expected" ] || fail boot-readback
 msg "ZL1: System and Boot verified"

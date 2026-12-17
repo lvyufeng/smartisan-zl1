@@ -5,7 +5,7 @@ set -eu
 [ "$(getprop ro.product.device)" = le_zl1 ] || exit 2
 dumpsys gfxinfo com.android.systemui | grep -m 1 'Uptime:.*Realtime:' || true
 head -3 /sys/kernel/debug/lpm_stats/suspend
-head -2 /sys/kernel/debug/suspend_stats
+grep -E "^(success|fail|failed_[a-z_]+):[[:space:]]*[0-9]+[[:space:]]*$" /sys/kernel/debug/suspend_stats
 dumpsys power | tr -d '\000' | grep -E 'mWakefulness=|mHolding.*SuspendBlocker=|Wake Locks: size=|mDeviceIdleMode='
 dumpsys deviceidle | grep -E 'mEnabled=|mForceIdle=|mScreenOn=|mCharging=|mState='
 dumpsys battery | grep -E 'powered:|level:|temperature:'
@@ -19,10 +19,8 @@ for metric in status current_now charge_counter; do
     fi
 done
 if [ -r /sys/kernel/debug/wakeup_sources ]; then
+    grep -E '^((6a00000\.ssusb|qcom_rx_wakelock|PowerManagerService\.WakeLocks|Fp_wakelock|PowerManagerService\.Broadcasts|qpnp_fg_update_sram)|ipc[0-9a-fA-F]{8}_kworker/u?[0-9]+:[0-9]+)([[:space:]]|$)' /sys/kernel/debug/wakeup_sources |
     while read -r name count events wakeups expired active total rest; do
-        case "$name" in
-            6a00000.ssusb|qcom_rx_wakelock|PowerManagerService.WakeLocks)
-                echo "source=$name events=$events wakeups=$wakeups active_ms=$active total_ms=$total" ;;
-        esac
-    done < /sys/kernel/debug/wakeup_sources
+        echo "source=$name events=$events wakeups=$wakeups active_ms=$active total_ms=$total"
+    done
 fi

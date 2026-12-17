@@ -9,7 +9,7 @@ BLOCK = 2**21
 META = 'META-INF/com/google/android/'
 parts = ['system.img.'+str(i) for i in range(4)]
 names = ['boot.img', *parts, META+'update-binary', META+'updater-script', 'SHA256SUMS']
-BOOT = '57aebc6cd3005eec79c26a588cfc3b1f0b31900143f2a96510abacedc8657aec'
+BOOT = '7b5d4ed92897502505b59e826fc75798eac68e73ea0566f9177e909ff03d8bf8'
 
 
 def require(test, why):
@@ -42,7 +42,7 @@ def verify(path):
         require(sorted(z.namelist())==sorted(names), 'missing/duplicate/unexpected members')
         require(all(x.extract_version < 45 and x.compress_type in (0,8)
                     for x in z.infolist()), 'unsupported ZIP format')
-        require(z.getinfo('boot.img').file_size==36597760, 'boot length')
+        require(z.getinfo('boot.img').file_size==36593664, 'boot length')
         for name in names[-3:]:
             require(z.getinfo(name).file_size<65536, 'oversize metadata')
         boot=z.read('boot.img')
@@ -57,6 +57,7 @@ def verify(path):
                     if name==parts[0] and src.tell()==len(buf):
                         require(buf[1080:1082]==b'\x53\xef','ext4')
                     digest.update(buf)
+        require(digest.hexdigest() == '0439a1a9277251abd82503107e396a47cb67a6b6a43a27e630a9c3f113cf8c0f', 'unexpected system baseline')
         require(z.read('SHA256SUMS')==f'{BOOT}  boot.img\n{digest.hexdigest()}  system.img\n'.encode(),'digest')
         with open('system.img','rb') as f:
             require(hashlib.file_digest(f,'sha256').digest()==digest.digest(), 'source mismatch')
