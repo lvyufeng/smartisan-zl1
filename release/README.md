@@ -1,6 +1,6 @@
-# ZL1 Smartisan OS 6.1.3 v1.0.0 私有整包
+# ZL1 Smartisan OS 6.1.3 v1.0.0 整包
 
-仅适用于已完成本项目底层适配的 X720 DVT1、S6D6FA1 屏和 TWRP 3.7.0_9-0。依赖现有底层固件和分区布局。包内包含专有软件，仅在授权构建主机私有保存。仓库只保存工具。整包未签名，使用前须通过独立可信渠道核对整个 ZIP 的 SHA-256。包内清单只能检查损坏。
+仅适用于已完成本项目底层适配的 X720 DVT1、S6D6FA1 屏和 TWRP 3.7.0_9-0。依赖现有底层固件和分区布局。包内包含专有软件，整包由 [v1.0.0 Release](https://github.com/lvyufeng/smartisan-zl1/releases/tag/v1.0.0) 发布（[ZL1-Smartisan-6.1.3-v1.0.0.zip](https://github.com/lvyufeng/smartisan-zl1/releases/download/v1.0.0/ZL1-Smartisan-6.1.3-v1.0.0.zip)）。仓库只保存工具。整包未签名，使用前须通过独立可信渠道核对整个 ZIP 的 SHA-256。包内清单只能检查损坏。
 
 ## 构建与核验
 

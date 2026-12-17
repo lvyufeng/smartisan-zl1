@@ -2,7 +2,7 @@
 
 将锤子 M1（surabaya）的 Smartisan OS 6.1.3 移植到乐视 Le Pro3。项目保留锤子桌面、锁屏和大爆炸，使用乐视 EUI 026S 的内核与硬件组件。
 
-**当前维护版本为 v1.0.0 养老版，实测范围仅限 X720 DVT1，骁龙 821、4 GB + 32 GB、S6D6FA1 屏幕。** 仓库公开适配源码、构建工具和测试记录。完整刷机包含厂商组件，仅用于私有验证。Android 6.0.1 已过时，请使用测试设备。
+**当前维护版本为 v1.0.0 养老版，实测范围仅限 X720 DVT1，骁龙 821、4 GB + 32 GB、S6D6FA1 屏幕。** 仓库公开适配源码、构建工具和测试记录。完整刷机包包含厂商组件，下载地址为 [ZL1-Smartisan-6.1.3-v1.0.0.zip](https://github.com/lvyufeng/smartisan-zl1/releases/download/v1.0.0/ZL1-Smartisan-6.1.3-v1.0.0.zip)，刷入前请核对 SHA-256 并阅读[整包说明](release/README.md)。Android 6.0.1 已过时，请使用测试设备。
 
 ## 从这里开始
 
@@ -43,7 +43,7 @@ python3 -B scripts/check.py
 | [repair/](repair/) | 分模块硬件和系统修复，包含[红外适配](repair/ir/README.md) |
 | [boom/](boom/) · [offline/](offline/) | 触控面积适配和本地初始化，锤子账号与云服务仍未激活 |
 | [qa/](qa/) | 设备探针、回归测试和验收记录 |
-| [release/](release/README.md) | 私有 TWRP 整包构建、预检和回读校验 |
+| [release/](release/README.md) | TWRP 整包构建、预检和回读校验 |
 | [research/panel/](research/panel/) | 历史内核面板参数调研 |
 | [docs/](docs/) · [scripts/](scripts/) | 专题文档和源码检查工具 |
 
