@@ -29,14 +29,32 @@ def charge(text):
     capture = once(text[start:end], "    :cond_56\n", """    :cond_56
     iget v1, p1, Lcom/smartisanos/keyguard/KeyguardQuickCharge$PowerProperty;->capacityNow:I
     const/16 v2, 0x64
-    if-ne v1, v2, :zl1_calculate
+    if-ne v1, v2, :zl1_check_current
     const/4 v0, 0x0
+    goto :zl1_adjust
+    :zl1_check_current
+    iget v3, p1, Lcom/smartisanos/keyguard/KeyguardQuickCharge$PowerProperty;->currentNow:I
+    if-gez v3, :zl1_check_error
+    goto :zl1_calculate
+    :zl1_check_error
+    const v2, 0x9c40
+    if-ne v3, v2, :zl1_positive
+    const/16 v2, 0x64
+    goto :zl1_calculate
+    :zl1_positive
+    const/16 v2, 0x64
+    const/4 v0, 0x0
+    const/4 v1, -0x1
     goto :zl1_adjust
     :zl1_calculate
 """)
     capture = once(capture, "    .line 655", "    :zl1_adjust\n    .line 655")
-    # v1 and v2 are dead at cond_56. Preserve the original prediction guard.
-    capture = once(capture, "const/16 v4, 0x1388", """const/16 v4, 0x1388
+    # v1 is capacity (0..100) or -1 for the 15s resample marker; v2 stays 100.
+    capture = once(capture, "const/16 v4, 0x1388", """if-gez v1, :zl1_normal_delay
+    const/16 v4, 0x3a98
+    goto :zl1_schedule
+    :zl1_normal_delay
+    const/16 v4, 0x1388
     if-ne v1, v2, :zl1_schedule
     const v4, 0xea60
     :zl1_schedule""")
