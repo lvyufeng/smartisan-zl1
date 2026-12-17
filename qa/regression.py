@@ -27,6 +27,8 @@ PROBES = {
 
 def evaluate(name, raw):
     value = raw.strip()
+    if name == "camera_service" and value == "Service media.camera: not found":
+        return "FAIL"
     if not value or re.search(r"denied|error|exception|not found|unknown|unsupported", value, re.I):
         return "SKIP"
     if name == "zram":

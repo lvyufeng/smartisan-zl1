@@ -10,6 +10,13 @@ class RegressionTests(unittest.TestCase):
             for name in runner.PROBES:
                 self.assertEqual(runner.evaluate(name, value), "SKIP")
 
+    def test_camera_service_diagnostics(self):
+        for output, expected in [("Service media.camera: not found", "FAIL"),
+                                 ("Service media.camera: found", "PASS"),
+                                 ("sh: service: not found", "SKIP"),
+                                 ("Permission denied", "SKIP")]:
+            self.assertEqual(runner.evaluate("camera_service", output), expected)
+
     def test_inactive(self):
         self.assertEqual(runner.evaluate("thermal", "stopped"), "FAIL")
         self.assertEqual(runner.evaluate("setup", "0"), "FAIL")
